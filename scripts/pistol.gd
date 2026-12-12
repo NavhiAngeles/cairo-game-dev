@@ -39,6 +39,13 @@ signal reload_finished
 @export var enemy_hit_spark_color: Color = Color(1.0, 0.35, 0.18, 1.0)
 @export var world_hit_spark_color: Color = Color(0.95, 0.85, 0.58, 1.0)
 
+@export_group("Custom GLB Model")
+@export var custom_model_scene: PackedScene
+@export var custom_model_scale: float = 1.0
+@export var custom_model_yaw_deg: float = 0.0
+@export var custom_fire_anim: StringName = &"Fire"
+@export var custom_reload_anim: StringName = &"Reload"
+
 @export_group("Debug")
 @export var debug_print_events: bool = false
 
@@ -56,6 +63,7 @@ var _gun_rest_pos: Vector3 = Vector3.ZERO
 var _gun_rest_rot: Vector3 = Vector3.ZERO
 var _slide_rest_pos: Vector3 = Vector3.ZERO
 var _mag_rest_pos: Vector3 = Vector3.ZERO
+var _left_hand_rest_pos: Vector3 = Vector3.ZERO
 
 var _sway_mouse_target: Vector2 = Vector2.ZERO
 var _gun_tween: Tween = null
@@ -65,11 +73,14 @@ var _active_bullet_marks: Array[Node3D] = []
 @onready var hit_ray: RayCast3D = $HitRay
 @onready var sway_pivot: Node3D = $SwayPivot
 @onready var gun_model: Node3D = $SwayPivot/GunModel
+@onready var model_slot: Node3D = $SwayPivot/GunModel/ModelSlot
 @onready var muzzle_flash: Node3D = $SwayPivot/GunModel/MuzzleFlash
 @onready var flash_light: OmniLight3D = $SwayPivot/GunModel/MuzzleFlash/FlashLight
 
 var _slide_group: Node3D = null
 var _magazine_mesh: Node3D = null
+var _left_hand: Node3D = null
+var _custom_anim_player: AnimationPlayer = null
 
 
 func _ready() -> void:
@@ -80,16 +91,38 @@ func _ready() -> void:
 
 	_gun_rest_pos = gun_model.position
 	_gun_rest_rot = gun_model.rotation
-	_slide_group = gun_model.get_node_or_null("ModelSlot/SlideGroup") as Node3D
-	_magazine_mesh = gun_model.get_node_or_null("ModelSlot/MagazineMesh") as Node3D
-	if _slide_group != null:
-		_slide_rest_pos = _slide_group.position
-	if _magazine_mesh != null:
-		_mag_rest_pos = _magazine_mesh.position
+	_apply_custom_model_if_set()
+	if _custom_anim_player == null and custom_model_scene == null:
+		_slide_group = gun_model.get_node_or_null("ModelSlot/SlideGroup") as Node3D
+		_magazine_mesh = gun_model.get_node_or_null("ModelSlot/MagazineMesh") as Node3D
+		_left_hand = gun_model.get_node_or_null("ModelSlot/HandsGroup/LeftHand") as Node3D
+		if _slide_group != null:
+			_slide_rest_pos = _slide_group.position
+		if _magazine_mesh != null:
+			_mag_rest_pos = _magazine_mesh.position
+		if _left_hand != null:
+			_left_hand_rest_pos = _left_hand.position
 
 	muzzle_flash.visible = false
 	flash_light.light_energy = 0.0
 	_emit_ammo_changed()
+
+
+func _apply_custom_model_if_set() -> void:
+	if custom_model_scene == null or model_slot == null:
+		return
+	for child: Node in model_slot.get_children():
+		if child is Node3D:
+			(child as Node3D).visible = false
+	var inst: Node = custom_model_scene.instantiate()
+	if inst is Node3D:
+		var model_3d: Node3D = inst as Node3D
+		model_3d.scale = Vector3.ONE * custom_model_scale
+		model_3d.rotation_degrees = Vector3(0.0, custom_model_yaw_deg, 0.0)
+		model_slot.add_child(model_3d)
+		_custom_anim_player = model_3d.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	else:
+		inst.queue_free()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -234,6 +267,9 @@ func _fire() -> void:
 	_trigger_muzzle_flash()
 	_play_recoil()
 	_play_slide_blowback(current_ammo == 0)
+	if _custom_anim_player != null and _custom_anim_player.has_animation(custom_fire_anim):
+		_custom_anim_player.stop()
+		_custom_anim_player.play(custom_fire_anim)
 
 	hit_ray.force_raycast_update()
 	var tracer_start: Vector3 = muzzle_flash.global_position
@@ -456,6 +492,10 @@ func _play_dry_fire_twitch() -> void:
 func _play_cs_reload_animation() -> void:
 	_kill_animations()
 
+	if _custom_anim_player != null and _custom_anim_player.has_animation(custom_reload_anim):
+		_custom_anim_player.play(custom_reload_anim)
+		return
+
 	var s: float = reload_time / 1.2
 	var tilt_pos: Vector3 = _gun_rest_pos + Vector3(-0.045, 0.025, 0.035)
 	var tilt_rot: Vector3 = _gun_rest_rot + Vector3(deg_to_rad(14.0), deg_to_rad(22.0), deg_to_rad(32.0))
@@ -465,6 +505,11 @@ func _play_cs_reload_animation() -> void:
 	var rack_rot: Vector3 = _gun_rest_rot + Vector3(deg_to_rad(6.0), deg_to_rad(12.0), deg_to_rad(16.0))
 	var mag_out_pos: Vector3 = _mag_rest_pos + Vector3(0.0, -0.24, 0.064)
 	var slide_rack_pos: Vector3 = _slide_rest_pos + Vector3(0.0, 0.0, 0.055)
+	var lh_drop_pos: Vector3 = _left_hand_rest_pos + Vector3(-0.02, -0.22, 0.05)
+	var lh_reach_pos: Vector3 = _left_hand_rest_pos + Vector3(-0.06, -0.28, 0.04)
+	var lh_slap_pos: Vector3 = _left_hand_rest_pos + Vector3(0.01, -0.04, 0.03)
+	var lh_slide_front: Vector3 = _left_hand_rest_pos + Vector3(0.015, 0.125, -0.03)
+	var lh_slide_back: Vector3 = lh_slide_front + Vector3(0.0, 0.0, 0.055)
 
 	_gun_tween = create_tween()
 
@@ -472,45 +517,58 @@ func _play_cs_reload_animation() -> void:
 	_gun_tween.tween_property(gun_model, "position", tilt_pos, 0.18 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_gun_tween.parallel().tween_property(gun_model, "rotation", tilt_rot, 0.18 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-	# Phase 2: Eject old magazine downward out of grip (0.22s)
+	# Phase 2: Left hand pulls & ejects old magazine downward out of grip (0.22s)
 	if _magazine_mesh != null:
 		_gun_tween.tween_property(_magazine_mesh, "position", mag_out_pos, 0.22 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_gun_tween.parallel().tween_property(gun_model, "position", tilt_pos + Vector3(0.0, -0.012, 0.0), 0.12 * s)
+		if _left_hand != null:
+			_gun_tween.parallel().tween_property(_left_hand, "position", lh_drop_pos, 0.22 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_gun_tween.tween_callback(func() -> void: _magazine_mesh.visible = false)
 	else:
 		_gun_tween.tween_interval(0.22 * s)
 
-	# Phase 3: Off-screen reach for fresh magazine (0.14s)
-	_gun_tween.tween_interval(0.14 * s)
+	# Phase 3: Left hand reaches down for fresh magazine (0.14s)
+	if _left_hand != null:
+		_gun_tween.tween_property(_left_hand, "position", lh_reach_pos, 0.14 * s)
+	else:
+		_gun_tween.tween_interval(0.14 * s)
 
-	# Phase 4: Slap fresh magazine into grip with CS upward seat punch (0.26s)
+	# Phase 4: Left hand slaps fresh magazine into grip with CS upward seat punch (0.26s)
 	if _magazine_mesh != null:
 		_gun_tween.tween_callback(func() -> void:
 			_magazine_mesh.position = mag_out_pos
 			_magazine_mesh.visible = true
 		)
 		_gun_tween.tween_property(_magazine_mesh, "position", _mag_rest_pos, 0.19 * s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if _left_hand != null:
+			_gun_tween.parallel().tween_property(_left_hand, "position", lh_slap_pos, 0.19 * s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_gun_tween.parallel().tween_property(gun_model, "position", seat_bump_pos, 0.14 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_gun_tween.parallel().tween_property(gun_model, "rotation", seat_bump_rot, 0.14 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_gun_tween.tween_property(gun_model, "position", rack_pos, 0.07 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_gun_tween.parallel().tween_property(gun_model, "rotation", rack_rot, 0.07 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if _left_hand != null:
+			_gun_tween.parallel().tween_property(_left_hand, "position", lh_slide_front, 0.07 * s)
 	else:
 		_gun_tween.tween_property(gun_model, "position", rack_pos, 0.26 * s)
 		_gun_tween.parallel().tween_property(gun_model, "rotation", rack_rot, 0.26 * s)
 
-	# Phase 5: Pull slide back & snap it forward (0.21s)
+	# Phase 5: Left hand grips & pulls slide back, then snaps forward (0.21s)
 	if _slide_group != null:
 		_gun_tween.tween_property(_slide_group, "position", slide_rack_pos, 0.11 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_gun_tween.parallel().tween_property(gun_model, "position", rack_pos + Vector3(0.0, 0.0, 0.025), 0.11 * s)
+		if _left_hand != null:
+			_gun_tween.parallel().tween_property(_left_hand, "position", lh_slide_back, 0.11 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_gun_tween.tween_interval(0.03 * s)
 		_gun_tween.tween_property(_slide_group, "position", _slide_rest_pos, 0.07 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_gun_tween.parallel().tween_property(gun_model, "position", rack_pos + Vector3(0.0, 0.0, -0.015), 0.07 * s)
 	else:
 		_gun_tween.tween_interval(0.21 * s)
 
-	# Phase 6: Return cleanly to ready stance (0.16s)
+	# Phase 6: Return pistol & support hand cleanly to ready stance (0.16s)
 	_gun_tween.tween_property(gun_model, "position", _gun_rest_pos, 0.16 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_gun_tween.parallel().tween_property(gun_model, "rotation", _gun_rest_rot, 0.16 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _left_hand != null:
+		_gun_tween.parallel().tween_property(_left_hand, "position", _left_hand_rest_pos, 0.16 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _kill_animations() -> void:
@@ -528,6 +586,8 @@ func _restore_viewmodel_parts(lock_slide_open: bool) -> void:
 	if _magazine_mesh != null:
 		_magazine_mesh.position = _mag_rest_pos
 		_magazine_mesh.visible = true
+	if _left_hand != null:
+		_left_hand.position = _left_hand_rest_pos
 
 
 func _emit_ammo_changed() -> void:

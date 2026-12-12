@@ -16,6 +16,15 @@ const MAX_PITCH_DEGREES: float = 89.0
 @export var jump_velocity: float = 4.5
 @export var gravity: float = 9.8
 
+@export_group("Crouch")
+@export var crouch_speed: float = 2.6
+@export var stand_height: float = 1.8
+@export var crouch_height: float = 1.1
+@export var crouch_head_height: float = 0.95
+@export var crouch_transition_speed: float = 12.0
+@export var crouch_step_interval: float = 0.62
+@export var crouch_bob_scale: float = 0.5
+
 @export_group("Jump Feel")
 @export var coyote_time: float = 0.12
 @export var jump_buffer_time: float = 0.12
@@ -55,11 +64,15 @@ var controls_enabled: bool = true
 var _pitch: float = 0.0
 var _is_dead: bool = false
 var _is_sprinting: bool = false
+var _is_crouching: bool = false
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _was_on_floor: bool = true
 var _last_air_vy: float = 0.0
 var _head_base_pos: Vector3 = Vector3(0.0, 1.6, 0.0)
+var _stand_head_height: float = 1.6
+var _current_head_y: float = 1.6
+var _capsule_shape: CapsuleShape3D = null
 var _bob_phase: float = 0.0
 var _bob_offset: Vector2 = Vector2.ZERO
 var _landing_dip_offset: float = 0.0
@@ -67,6 +80,8 @@ var _recoil_offset: Vector2 = Vector2.ZERO
 var _footstep_timer: float = 0.0
 var _shake_strength: float = 0.0
 
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
+@onready var stand_check: ShapeCast3D = get_node_or_null("StandCheck") as ShapeCast3D
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 
@@ -75,6 +90,15 @@ func _ready() -> void:
 	health = max_health
 	_is_dead = false
 	_head_base_pos = head.position
+	_stand_head_height = head.position.y
+	_current_head_y = _stand_head_height
+
+	if collision_shape != null and collision_shape.shape is CapsuleShape3D:
+		_capsule_shape = (collision_shape.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+		collision_shape.shape = _capsule_shape
+		_capsule_shape.height = stand_height
+		collision_shape.position.y = stand_height * 0.5
+
 	camera.fov = base_fov
 	if GameManager.game_state == GameManager.GameState.PLAYING:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -104,6 +128,8 @@ func _physics_process(delta: float) -> void:
 		_is_sprinting = false
 		return
 
+	_update_crouch_state(delta)
+
 	var on_floor_before: bool = is_on_floor()
 	if on_floor_before:
 		_coyote_timer = coyote_time
@@ -124,8 +150,8 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var move_dir: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	_is_sprinting = Input.is_action_pressed("sprint") and move_dir != Vector3.ZERO
-	var current_speed: float = sprint_speed if _is_sprinting else walk_speed
+	_is_sprinting = Input.is_action_pressed("sprint") and not _is_crouching and move_dir != Vector3.ZERO
+	var current_speed: float = crouch_speed if _is_crouching else (sprint_speed if _is_sprinting else walk_speed)
 
 	var rate: float
 	if on_floor_before:
@@ -171,6 +197,7 @@ func take_damage(amount: int) -> void:
 	if health == 0:
 		_is_dead = true
 		_is_sprinting = false
+		_is_crouching = false
 		velocity = Vector3.ZERO
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		died.emit()
@@ -192,12 +219,17 @@ func reset_player(spawn_position: Vector3, spawn_yaw: float = 0.0, capture_mouse
 	_is_dead = false
 	controls_enabled = true
 	_is_sprinting = false
+	_is_crouching = false
 	health = max_health
 	velocity = Vector3.ZERO
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
 	_was_on_floor = true
 	_last_air_vy = 0.0
+	_current_head_y = _stand_head_height
+	if _capsule_shape != null:
+		_capsule_shape.height = stand_height
+		collision_shape.position.y = stand_height * 0.5
 	_bob_phase = 0.0
 	_bob_offset = Vector2.ZERO
 	_landing_dip_offset = 0.0
@@ -222,6 +254,31 @@ func is_dead() -> bool:
 	return _is_dead
 
 
+func is_crouching() -> bool:
+	return _is_crouching
+
+
+func _update_crouch_state(delta: float) -> void:
+	var wants_crouch: bool = Input.is_action_pressed("crouch")
+	if wants_crouch:
+		_is_crouching = true
+	elif _is_crouching and _can_stand_up():
+		_is_crouching = false
+
+	var target_height: float = crouch_height if _is_crouching else stand_height
+	var smooth_t: float = minf(crouch_transition_speed * delta, 1.0)
+	if _capsule_shape != null:
+		_capsule_shape.height = lerpf(_capsule_shape.height, target_height, smooth_t)
+		collision_shape.position.y = _capsule_shape.height * 0.5
+
+
+func _can_stand_up() -> bool:
+	if stand_check == null:
+		return true
+	stand_check.force_shapecast_update()
+	return not stand_check.is_colliding()
+
+
 func _handle_landing() -> void:
 	var impact_speed: float = absf(minf(_last_air_vy, 0.0))
 	if impact_speed >= landing_dip_min_fall_speed:
@@ -235,11 +292,16 @@ func _handle_landing() -> void:
 
 func _update_head_motion(delta: float) -> void:
 	var smooth_t: float = minf(head_bob_smooth_speed * delta, 1.0)
-	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	var crouch_t: float = minf(crouch_transition_speed * delta, 1.0)
+	var target_head_y: float = crouch_head_height if _is_crouching else _stand_head_height
+	_current_head_y = lerpf(_current_head_y, target_head_y, crouch_t)
 
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	if head_bob_enabled and not _is_dead and controls_enabled and is_on_floor() and horiz_speed > 0.5:
 		_bob_phase += delta * horiz_speed * head_bob_frequency
 		var speed_scale: float = clampf(horiz_speed / maxf(walk_speed, 0.01), 0.5, 1.35)
+		if _is_crouching:
+			speed_scale *= crouch_bob_scale
 		var target_bob: Vector2 = Vector2(
 			cos(_bob_phase) * head_bob_amplitude_x * speed_scale,
 			sin(_bob_phase * 2.0) * head_bob_amplitude_y * speed_scale
@@ -252,7 +314,11 @@ func _update_head_motion(delta: float) -> void:
 	if _landing_dip_offset < 0.0005:
 		_landing_dip_offset = 0.0
 
-	head.position = _head_base_pos + Vector3(_bob_offset.x, _bob_offset.y - _landing_dip_offset, 0.0)
+	head.position = Vector3(
+		_head_base_pos.x + _bob_offset.x,
+		_current_head_y + _bob_offset.y - _landing_dip_offset,
+		_head_base_pos.z
+	)
 
 
 func _update_sprint_fov(delta: float) -> void:
@@ -278,8 +344,12 @@ func _update_footsteps(delta: float, is_sprinting: bool) -> void:
 
 	_footstep_timer -= delta
 	if _footstep_timer <= 0.0:
-		AudioManager.play_sfx("footstep", 0.9, 1.1, -4.0)
-		_footstep_timer = sprint_step_interval if is_sprinting else walk_step_interval
+		var volume_db: float = -8.5 if _is_crouching else -4.0
+		AudioManager.play_sfx("footstep", 0.9, 1.1, volume_db)
+		if _is_crouching:
+			_footstep_timer = crouch_step_interval
+		else:
+			_footstep_timer = sprint_step_interval if is_sprinting else walk_step_interval
 
 
 func _update_screen_shake(delta: float) -> void:

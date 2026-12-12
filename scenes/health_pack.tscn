@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" uid="uid://q2wdhjpitwaj" path="res://scripts/health_pack.gd" id="1_health_pack"]
 
@@ -42,4 +42,57 @@ size = Vector3(0.075, 0.22, 0.245)
 [node name="HealthPack" type="Area3D"]
 collision_layer = 8
 collision_mask = 2
-script =
+script = ExtResource("1_health_pack")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("SphereShape3D_pickup")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="ModelSlot" type="Node3D" parent="VisualRoot"]
+
+[node name="BuiltInMedkit" type="Node3D" parent="VisualRoot/ModelSlot"]
+
+[node name="CaseBody" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+material_override = SubResource("StandardMaterial3D_case")
+mesh = SubResource("BoxMesh_case_body")
+
+[node name="RimTop" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_case_band")
+
+[node name="RimBottom" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_case_band")
+
+[node name="HandleTop" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.245, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_handle_top")
+
+[node name="HandlePostL" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.2, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_handle_post")
+
+[node name="HandlePostR" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.2, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_handle_post")
+
+[node name="CrossHorizontal" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+material_override = SubResource("StandardMaterial3D_cross")
+mesh = SubResource("BoxMesh_cross_h")
+
+[node name="CrossVertical" type="MeshInstance3D" parent="VisualRoot/ModelSlot/BuiltInMedkit"]
+material_override = SubResource("StandardMaterial3D_cross")
+mesh = SubResource("BoxMesh_cross_v")
+
+[node name="BeaconLight" type="OmniLight3D" parent="VisualRoot"]
+light_color = Color(0.25, 0.95, 0.48, 1)
+light_energy = 1.1
+omni_range = 3.2

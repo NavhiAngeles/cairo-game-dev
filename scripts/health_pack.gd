@@ -37,4 +37,30 @@ func _apply_custom_model_if_set() -> void:
 		return
 	if built_in_medkit != null:
 		built_in_medkit.visible = false
-	var inst: Node = custom_
+	var inst: Node = custom_model_scene.instantiate()
+	if inst is Node3D:
+		var model_3d: Node3D = inst as Node3D
+		model_3d.scale = Vector3.ONE * custom_model_scale
+		model_slot.add_child(model_3d)
+	else:
+		inst.queue_free()
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if _collected or not (body is Player):
+		return
+
+	var player: Player = body as Player
+	var effective_max: int = mini(player.max_health, max_health_cap)
+	if player.is_dead() or player.health >= effective_max:
+		return
+
+	var actual_heal: int = mini(heal_amount, effective_max - player.health)
+	if actual_heal <= 0:
+		return
+
+	_collected = true
+	set_deferred("monitoring", false)
+	player.heal(actual_heal)
+	AudioManager.play_sfx("pickup", 0.98, 1.04)
+	queue_free()

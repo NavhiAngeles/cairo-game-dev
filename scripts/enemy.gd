@@ -53,6 +53,16 @@ enum State {
 @export_range(0.0, 1.0, 0.01) var health_pack_drop_chance: float = 0.2
 @export var attack_vfx_scene: PackedScene
 
+@export_group("Custom GLB Models")
+@export var grunt_glb_scene: PackedScene
+@export var runner_glb_scene: PackedScene
+@export var glb_facing_yaw_deg: float = 180.0
+@export var glb_scale: float = 1.0
+@export var anim_idle: StringName = &"Idle"
+@export var anim_move: StringName = &"Run"
+@export var anim_attack: StringName = &"Attack"
+@export var anim_death: StringName = &"Death"
+
 @export_group("Debug")
 @export var debug_print_events: bool = false
 
@@ -97,9 +107,12 @@ var _flash_tween: Tween = null
 var _attack_tween: Tween = null
 var _flinch_tween: Tween = null
 var _spawn_tween: Tween = null
+var _custom_glb_instance: Node3D = null
+var _glb_anim_player: AnimationPlayer = null
 
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var visual_root: Node3D = $VisualRoot
+@onready var model_slot: Node3D = $VisualRoot/ModelSlot
 @onready var grunt_visual: Node3D = $VisualRoot/ModelSlot/GruntVisual
 @onready var runner_visual: Node3D = $VisualRoot/ModelSlot/RunnerVisual
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D
@@ -348,6 +361,7 @@ func _start_attack_sequence() -> void:
 		_attack_tween.kill()
 
 	_apply_windup_highlight(true)
+	_play_glb_anim(anim_attack, true)
 
 	_attack_tween = create_tween()
 	var windup_t: float = _windup_duration
@@ -527,6 +541,13 @@ func _die() -> void:
 	AudioManager.play_sfx_3d("enemy_death", global_position + Vector3(0.0, 1.0, 0.0), get_parent(), 0.92, 1.08)
 	_try_drop_health_pack()
 
+	if _play_glb_anim(anim_death, true):
+		var glb_death_tween: Tween = create_tween()
+		glb_death_tween.tween_interval(0.55)
+		glb_death_tween.tween_property(visual_root, "scale", Vector3(0.05, 0.05, 0.05), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		glb_death_tween.tween_callback(queue_free)
+		return
+
 	# Topple backward onto the arena floor with a crisp bounce, then sink & despawn
 	var death_tween: Tween = create_tween()
 	var fall_yaw_twist: float = deg_to_rad(randf_range(-18.0, 18.0))
@@ -636,10 +657,18 @@ func _update_stuck_recovery(delta: float) -> void:
 
 
 func _update_locomotion_animation(delta: float) -> void:
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	if _glb_anim_player != null:
+		if not _is_attacking_anim and state != State.DEAD:
+			if horiz_speed > 0.35 and state == State.CHASE:
+				_play_glb_anim(anim_move, false)
+			else:
+				_play_glb_anim(anim_idle, false)
+		return
+
 	if _leg_left == null or _leg_right == null:
 		return
 
-	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	var blend_t: float = minf(12.0 * delta, 1.0)
 	var is_runner: bool = (enemy_type == EnemyType.RUNNER)
 
@@ -766,7 +795,35 @@ func _sync_visual_for_type() -> void:
 	if grunt_visual == null or runner_visual == null:
 		return
 
+	if _custom_glb_instance != null and is_instance_valid(_custom_glb_instance):
+		_custom_glb_instance.queue_free()
+		_custom_glb_instance = null
+	_glb_anim_player = null
+
 	var is_grunt: bool = (enemy_type == EnemyType.GRUNT)
+	var custom_scene: PackedScene = grunt_glb_scene if is_grunt else runner_glb_scene
+	if custom_scene != null and model_slot != null:
+		grunt_visual.visible = false
+		runner_visual.visible = false
+		_upper_body = null
+		_arm_left = null
+		_arm_right = null
+		_leg_left = null
+		_leg_right = null
+
+		var inst: Node = custom_scene.instantiate()
+		if inst is Node3D:
+			_custom_glb_instance = inst as Node3D
+			_custom_glb_instance.rotation_degrees = Vector3(0.0, glb_facing_yaw_deg, 0.0)
+			_custom_glb_instance.scale = Vector3.ONE * glb_scale
+			model_slot.add_child(_custom_glb_instance)
+			_glb_anim_player = _custom_glb_instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			_active_meshes.clear()
+			_collect_meshes(_custom_glb_instance)
+			_play_glb_anim(anim_idle, true)
+			return
+		inst.queue_free()
+
 	grunt_visual.visible = is_grunt
 	runner_visual.visible = not is_grunt
 
@@ -785,6 +842,15 @@ func _sync_visual_for_type() -> void:
 
 	_active_meshes.clear()
 	_collect_meshes(active_visual)
+
+
+func _play_glb_anim(clip_name: StringName, force_restart: bool) -> bool:
+	if _glb_anim_player == null or not _glb_anim_player.has_animation(clip_name):
+		return false
+	if not force_restart and _glb_anim_player.is_playing() and _glb_anim_player.current_animation == clip_name:
+		return true
+	_glb_anim_player.play(clip_name)
+	return true
 
 
 func _collect_meshes(node: Node) -> void:
