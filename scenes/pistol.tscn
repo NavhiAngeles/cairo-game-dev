@@ -1,0 +1,234 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" uid="uid://bxpot4ewk4bsu" path="res://scripts/pistol.gd" id="1_pistol"]
+[ext_resource type="PackedScene" path="res://scenes/hit_particles.tscn" id="2_hit_particles"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_tracer.tscn" id="3_bullet_tracer"]
+[ext_resource type="PackedScene" path="res://scenes/bullet_mark.tscn" id="4_bullet_mark"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slide"]
+albedo_color = Color(0.180392, 0.203922, 0.25098, 1)
+metallic = 0.45
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_barrel"]
+albedo_color = Color(0.54, 0.58, 0.65, 1)
+metallic = 0.65
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_polymer"]
+albedo_color = Color(0.101961, 0.117647, 0.141176, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_magazine"]
+albedo_color = Color(0.24, 0.27, 0.32, 1)
+metallic = 0.55
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sight"]
+shading_mode = 0
+albedo_color = Color(0.27451, 0.909804, 0.478431, 1)
+emission_enabled = true
+emission = Color(0.2, 0.85, 0.4, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glove"]
+albedo_color = Color(0.16, 0.17, 0.2, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_knuckle"]
+albedo_color = Color(0.28, 0.31, 0.36, 1)
+metallic = 0.2
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sleeve"]
+albedo_color = Color(0.22, 0.27, 0.32, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cuff"]
+albedo_color = Color(0.84, 0.62, 0.16, 1)
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="BoxMesh_slide"]
+size = Vector3(0.056, 0.058, 0.26)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrel"]
+top_radius = 0.016
+bottom_radius = 0.016
+height = 0.16
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_frame"]
+size = Vector3(0.048, 0.028, 0.23)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grip"]
+size = Vector3(0.046, 0.135, 0.074)
+
+[sub_resource type="BoxMesh" id="BoxMesh_magazine"]
+size = Vector3(0.036, 0.138, 0.056)
+
+[sub_resource type="BoxMesh" id="BoxMesh_guard"]
+size = Vector3(0.016, 0.036, 0.055)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rear_sight"]
+size = Vector3(0.012, 0.012, 0.014)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front_sight"]
+size = Vector3(0.01, 0.012, 0.012)
+
+[sub_resource type="BoxMesh" id="BoxMesh_palm"]
+size = Vector3(0.074, 0.088, 0.095)
+
+[sub_resource type="BoxMesh" id="BoxMesh_thumb"]
+size = Vector3(0.028, 0.028, 0.075)
+
+[sub_resource type="BoxMesh" id="BoxMesh_forearm"]
+size = Vector3(0.086, 0.088, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cuff"]
+size = Vector3(0.094, 0.094, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_flash"]
+size = Vector3(0.09, 0.09, 0.09)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.866667, 0.333333, 1)
+emission_enabled = true
+emission = Color(1, 0.666667, 0.133333, 1)
+emission_energy_multiplier = 4.0
+
+[node name="Pistol" type="Node3D"]
+script = ExtResource("1_pistol")
+hit_particles_scene = ExtResource("2_hit_particles")
+bullet_tracer_scene = ExtResource("3_bullet_tracer")
+bullet_mark_scene = ExtResource("4_bullet_mark")
+
+[node name="HitRay" type="RayCast3D" parent="."]
+enabled = false
+target_position = Vector3(0, 0, -100)
+collision_mask = 5
+
+[node name="SwayPivot" type="Node3D" parent="."]
+
+[node name="GunModel" type="Node3D" parent="SwayPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.45)
+
+[node name="ModelSlot" type="Node3D" parent="SwayPivot/GunModel"]
+
+[node name="SlideGroup" type="Node3D" parent="SwayPivot/GunModel/ModelSlot"]
+
+[node name="SlideMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+material_override = SubResource("StandardMaterial3D_slide")
+mesh = SubResource("BoxMesh_slide")
+
+[node name="RearSightLeft" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.016, 0.046, 0.115)
+material_override = SubResource("StandardMaterial3D_polymer")
+mesh = SubResource("BoxMesh_rear_sight")
+
+[node name="RearSightRight" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.016, 0.046, 0.115)
+material_override = SubResource("StandardMaterial3D_polymer")
+mesh = SubResource("BoxMesh_rear_sight")
+
+[node name="BarrelMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.016, -0.095)
+material_override = SubResource("StandardMaterial3D_barrel")
+mesh = SubResource("CylinderMesh_barrel")
+
+[node name="FrameMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.024, 0.005)
+material_override = SubResource("StandardMaterial3D_polymer")
+mesh = SubResource("BoxMesh_frame")
+
+[node name="GripMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.095, 0.092)
+material_override = SubResource("StandardMaterial3D_polymer")
+mesh = SubResource("BoxMesh_grip")
+
+[node name="MagazineMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.106, 0.095)
+material_override = SubResource("StandardMaterial3D_magazine")
+mesh = SubResource("BoxMesh_magazine")
+
+[node name="TriggerGuardMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.052, 0.025)
+material_override = SubResource("StandardMaterial3D_polymer")
+mesh = SubResource("BoxMesh_guard")
+
+[node name="FrontSight" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, -0.118)
+material_override = SubResource("StandardMaterial3D_sight")
+mesh = SubResource("BoxMesh_front_sight")
+
+[node name="HandsGroup" type="Node3D" parent="SwayPivot/GunModel/ModelSlot"]
+
+[node name="RightHand" type="Node3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.012, -0.092, 0.115)
+
+[node name="RightPalm" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/RightHand"]
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_glove")
+mesh = SubResource("BoxMesh_palm")
+
+[node name="RightThumb" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/RightHand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.036, 0.036, -0.04)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_knuckle")
+mesh = SubResource("BoxMesh_thumb")
+
+[node name="RightCuff" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/RightHand"]
+transform = Transform3D(0.984808, 0, -0.173648, 0, 1, 0, 0.173648, 0, 0.984808, 0.022, -0.026, 0.09)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_cuff")
+mesh = SubResource("BoxMesh_cuff")
+
+[node name="RightForearm" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/RightHand"]
+transform = Transform3D(0.965926, -0.066987, -0.25, 0, 0.965926, -0.258819, 0.258819, 0.25, 0.933013, 0.068, -0.072, 0.245)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_sleeve")
+mesh = SubResource("BoxMesh_forearm")
+
+[node name="LeftHand" type="Node3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.036, -0.102, 0.072)
+
+[node name="LeftPalm" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/LeftHand"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 0, 0, 0)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_glove")
+mesh = SubResource("BoxMesh_palm")
+
+[node name="LeftThumb" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/LeftHand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.022, 0.044, -0.05)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_knuckle")
+mesh = SubResource("BoxMesh_thumb")
+
+[node name="LeftCuff" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/LeftHand"]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -0.048, -0.028, 0.082)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_cuff")
+mesh = SubResource("BoxMesh_cuff")
+
+[node name="LeftForearm" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/HandsGroup/LeftHand"]
+transform = Transform3D(0.819152, 0.148452, 0.554032, 0, 0.965926, -0.258819, -0.573576, 0.212012, 0.79124, -0.155, -0.078, 0.22)
+cast_shadow = 0
+material_override = SubResource("StandardMaterial3D_sleeve")
+mesh = SubResource("BoxMesh_forearm")
+
+[node name="MuzzleFlash" type="Node3D" parent="SwayPivot/GunModel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, -0.195)
+visible = false
+
+[node name="FlashMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/MuzzleFlash"]
+transform = Transform3D(0.707107, 0.5, 0.5, 0, 0.707107, -0.707107, -0.707107, 0.5, 0.5, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_flash")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="SwayPivot/GunModel/MuzzleFlash"]
+light_color = Color(1, 0.82, 0.45, 1)
+light_energy = 3.2
+omni_range = 5.5

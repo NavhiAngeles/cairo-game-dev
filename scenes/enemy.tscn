@@ -1,0 +1,285 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" uid="uid://r7iu4o52qqpg" path="res://scripts/enemy.gd" id="1_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/health_pack.tscn" id="2_health_pack"]
+[ext_resource type="PackedScene" path="res://scenes/attack_slash_vfx.tscn" id="3_attack_vfx"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_enemy"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grunt_armor"]
+albedo_color = Color(0.784314, 0.196078, 0.196078, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grunt_plate"]
+albedo_color = Color(0.164706, 0.184314, 0.215686, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grunt_visor"]
+shading_mode = 0
+albedo_color = Color(1, 0.878431, 0.4, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.25, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_runner_body"]
+albedo_color = Color(0.94902, 0.54902, 0.0941176, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_runner_trim"]
+albedo_color = Color(0.909804, 0.92549, 0.94902, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_runner_visor"]
+shading_mode = 0
+albedo_color = Color(0.219608, 0.94902, 1, 1)
+emission_enabled = true
+emission = Color(0.15, 0.88, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_torso"]
+size = Vector3(0.72, 0.78, 0.46)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_head"]
+size = Vector3(0.42, 0.36, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_visor"]
+size = Vector3(0.32, 0.1, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_shoulder"]
+size = Vector3(0.26, 0.26, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_arm"]
+size = Vector3(0.2, 0.58, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_hammer_handle"]
+size = Vector3(0.08, 0.08, 0.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_hammer_head"]
+size = Vector3(0.26, 0.3, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grunt_leg"]
+size = Vector3(0.24, 0.68, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_torso"]
+size = Vector3(0.44, 0.7, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_stripe"]
+size = Vector3(0.14, 0.64, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_head"]
+size = Vector3(0.28, 0.28, 0.36)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_visor"]
+size = Vector3(0.26, 0.08, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_fin"]
+size = Vector3(0.12, 0.42, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_arm"]
+size = Vector3(0.14, 0.52, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_claw"]
+size = Vector3(0.1, 0.16, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_blade"]
+size = Vector3(0.04, 0.12, 0.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_runner_leg"]
+size = Vector3(0.16, 0.7, 0.18)
+
+[node name="Enemy" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_enemy")
+health_pack_scene = ExtResource("2_health_pack")
+attack_vfx_scene = ExtResource("3_attack_vfx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_enemy")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="ModelSlot" type="Node3D" parent="VisualRoot"]
+
+[node name="GruntVisual" type="Node3D" parent="VisualRoot/ModelSlot"]
+
+[node name="UpperBody" type="Node3D" parent="VisualRoot/ModelSlot/GruntVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
+material_override = SubResource("StandardMaterial3D_grunt_armor")
+mesh = SubResource("BoxMesh_grunt_torso")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0)
+material_override = SubResource("StandardMaterial3D_grunt_armor")
+mesh = SubResource("BoxMesh_grunt_head")
+
+[node name="VisorMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, -0.21)
+material_override = SubResource("StandardMaterial3D_grunt_visor")
+mesh = SubResource("BoxMesh_grunt_visor")
+
+[node name="ArmPivotLeft" type="Node3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 0.64, 0)
+
+[node name="ShoulderLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotLeft"]
+material_override = SubResource("StandardMaterial3D_grunt_plate")
+mesh = SubResource("BoxMesh_grunt_shoulder")
+
+[node name="ArmLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, -0.04)
+material_override = SubResource("StandardMaterial3D_grunt_armor")
+mesh = SubResource("BoxMesh_grunt_arm")
+
+[node name="ArmPivotRight" type="Node3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0.64, 0)
+
+[node name="ShoulderRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotRight"]
+material_override = SubResource("StandardMaterial3D_grunt_plate")
+mesh = SubResource("BoxMesh_grunt_shoulder")
+
+[node name="ArmRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, -0.04)
+material_override = SubResource("StandardMaterial3D_grunt_armor")
+mesh = SubResource("BoxMesh_grunt_arm")
+
+[node name="HammerHandle" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, -0.32)
+material_override = SubResource("StandardMaterial3D_grunt_plate")
+mesh = SubResource("BoxMesh_grunt_hammer_handle")
+
+[node name="HammerHead" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, -0.68)
+material_override = SubResource("StandardMaterial3D_grunt_visor")
+mesh = SubResource("BoxMesh_grunt_hammer_head")
+
+[node name="LegPivotLeft" type="Node3D" parent="VisualRoot/ModelSlot/GruntVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.68, 0)
+
+[node name="LegLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/LegPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
+material_override = SubResource("StandardMaterial3D_grunt_plate")
+mesh = SubResource("BoxMesh_grunt_leg")
+
+[node name="LegPivotRight" type="Node3D" parent="VisualRoot/ModelSlot/GruntVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.68, 0)
+
+[node name="LegRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/GruntVisual/LegPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.34, 0)
+material_override = SubResource("StandardMaterial3D_grunt_plate")
+mesh = SubResource("BoxMesh_grunt_leg")
+
+[node name="RunnerVisual" type="Node3D" parent="VisualRoot/ModelSlot"]
+visible = false
+
+[node name="UpperBody" type="Node3D" parent="VisualRoot/ModelSlot/RunnerVisual"]
+transform = Transform3D(1, 0, 0, 0, 0.970296, 0.241922, 0, -0.241922, 0.970296, 0, 0.7, 0)
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_torso")
+
+[node name="StripeMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+material_override = SubResource("StandardMaterial3D_runner_trim")
+mesh = SubResource("BoxMesh_runner_stripe")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.04)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_head")
+
+[node name="VisorMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -0.22)
+material_override = SubResource("StandardMaterial3D_runner_visor")
+mesh = SubResource("BoxMesh_runner_visor")
+
+[node name="FinMesh" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 0.866025, -0.5, 0, 0.5, 0.866025, 0, 0.58, 0.26)
+material_override = SubResource("StandardMaterial3D_runner_trim")
+mesh = SubResource("BoxMesh_runner_fin")
+
+[node name="ArmPivotLeft" type="Node3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.56, -0.02)
+
+[node name="ArmLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, -0.04)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_arm")
+
+[node name="ClawLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.52, -0.1)
+material_override = SubResource("StandardMaterial3D_runner_visor")
+mesh = SubResource("BoxMesh_runner_claw")
+
+[node name="BladeLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, -0.5, -0.38)
+material_override = SubResource("StandardMaterial3D_runner_visor")
+mesh = SubResource("BoxMesh_runner_blade")
+
+[node name="ArmPivotRight" type="Node3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.56, -0.02)
+
+[node name="ArmRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, -0.04)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_arm")
+
+[node name="ClawRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.52, -0.1)
+material_override = SubResource("StandardMaterial3D_runner_visor")
+mesh = SubResource("BoxMesh_runner_claw")
+
+[node name="BladeRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/UpperBody/ArmPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, -0.5, -0.38)
+material_override = SubResource("StandardMaterial3D_runner_visor")
+mesh = SubResource("BoxMesh_runner_blade")
+
+[node name="LegPivotLeft" type="Node3D" parent="VisualRoot/ModelSlot/RunnerVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.7, 0)
+
+[node name="LegLeft" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/LegPivotLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_leg")
+
+[node name="LegPivotRight" type="Node3D" parent="VisualRoot/ModelSlot/RunnerVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.7, 0)
+
+[node name="LegRight" type="MeshInstance3D" parent="VisualRoot/ModelSlot/RunnerVisual/LegPivotRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
+material_override = SubResource("StandardMaterial3D_runner_body")
+mesh = SubResource("BoxMesh_runner_leg")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.5
+target_desired_distance = 1.2
+path_max_distance = 0.5
+
+[node name="LosRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+enabled = false
+target_position = Vector3(0, 0, -2)
+collision_mask = 3
+
+[node name="AttackVfxOrigin" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.85)
+
+[node name="AttackLight3D" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.65)
+light_color = Color(1, 0.65, 0.2, 1)
+light_energy = 0.0
+omni_range = 4.5
+
+[node name="AttackAudio3D" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+unit_size = 6.0
+max_distance = 35.0
+bus = &"SFX"

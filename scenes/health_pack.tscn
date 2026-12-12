@@ -1,0 +1,45 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" uid="uid://q2wdhjpitwaj" path="res://scripts/health_pack.gd" id="1_health_pack"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
+radius = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_case"]
+albedo_color = Color(0.91, 0.93, 0.95, 1)
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
+albedo_color = Color(0.18, 0.2, 0.24, 1)
+metallic = 0.45
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cross"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.95, 0.44, 1)
+emission_enabled = true
+emission = Color(0.14, 0.85, 0.36, 1)
+emission_energy_multiplier = 1.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_case_body"]
+size = Vector3(0.5, 0.36, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_case_band"]
+size = Vector3(0.53, 0.06, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_handle_top"]
+size = Vector3(0.2, 0.045, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_handle_post"]
+size = Vector3(0.04, 0.07, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cross_h"]
+size = Vector3(0.22, 0.075, 0.245)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cross_v"]
+size = Vector3(0.075, 0.22, 0.245)
+
+[node name="HealthPack" type="Area3D"]
+collision_layer = 8
+collision_mask = 2
+script =

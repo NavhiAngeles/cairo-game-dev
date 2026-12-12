@@ -1,0 +1,27 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" uid="uid://odwuxihe4ov5" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="Script" uid="uid://cpkkjux6phf1o" path="res://scripts/wave_spawner.gd" id="4_wave_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="5_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/menus.tscn" id="7_menus"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 6)
+
+[node name="Entities" type="Node3D" parent="."]
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("4_wave_spawner")
+enemy_scene = ExtResource("5_enemy")
+
+[node name="HUD" parent="." instance=ExtResource("6_hud")]
+
+[node name="Menus" parent="." instance=ExtResource("7_menus")]

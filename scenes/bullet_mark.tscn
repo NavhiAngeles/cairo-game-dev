@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/bullet_mark.gd" id="1_mark"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_mark"]
+size = Vector2(0.11, 0.11)
+
+[node name="BulletMark" type="Node3D"]
+script = ExtResource("1_mark")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_mark")
+
