@@ -2,6 +2,9 @@ class_name Player
 extends CharacterBody3D
 
 signal health_changed(current_health: int, max_health: int)
+signal damage_taken(amount: int)
+signal healed(amount: int)
+signal damaged_from(source_position: Vector3)
 signal died
 
 const MAX_PITCH_DEGREES: float = 89.0
@@ -49,10 +52,12 @@ const MAX_PITCH_DEGREES: float = 89.0
 
 @export_group("Health")
 @export var max_health: int = 100
+@export var low_health_audio_threshold: int = 30
 
 @export_group("Feedback")
 @export var walk_step_interval: float = 0.46
 @export var sprint_step_interval: float = 0.3
+@export var screen_shake_enabled: bool = true
 @export var shake_decay: float = 4.5
 @export var max_shake_offset: float = 0.045
 @export var max_shake_roll_deg: float = 0.8
@@ -84,6 +89,7 @@ var _shake_strength: float = 0.0
 @onready var stand_check: ShapeCast3D = get_node_or_null("StandCheck") as ShapeCast3D
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
+@onready var audio_listener: AudioListener3D = get_node_or_null("Head/Camera3D/AudioListener3D") as AudioListener3D
 
 
 func _ready() -> void:
@@ -100,6 +106,9 @@ func _ready() -> void:
 		collision_shape.position.y = stand_height * 0.5
 
 	camera.fov = base_fov
+	if audio_listener != null:
+		audio_listener.make_current()
+	_sync_low_health_audio()
 	if GameManager.game_state == GameManager.GameState.PLAYING:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -107,6 +116,11 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead or not controls_enabled:
 		return
+
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED and GameManager.game_state == GameManager.GameState.PLAYING:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			return
 
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var mouse_motion: InputEventMouseMotion = event
@@ -147,6 +161,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
+		AudioManager.play_sfx("jump", 0.93, 1.07, 0.0, 0.5)
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var move_dir: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
@@ -176,9 +191,15 @@ func _physics_process(delta: float) -> void:
 
 
 func add_screen_shake(strength: float) -> void:
-	if strength <= 0.0:
+	if not screen_shake_enabled or strength <= 0.0:
 		return
 	_shake_strength = clampf(maxf(_shake_strength, strength), 0.0, 1.0)
+
+
+func set_base_fov(new_fov: float) -> void:
+	base_fov = clampf(new_fov, 65.0, 100.0)
+	if camera != null and not _is_sprinting:
+		camera.fov = base_fov
 
 
 func apply_recoil_kick(pitch_deg: float, yaw_deg: float = 0.0) -> void:
@@ -186,13 +207,18 @@ func apply_recoil_kick(pitch_deg: float, yaw_deg: float = 0.0) -> void:
 	_recoil_offset.y = clampf(_recoil_offset.y + deg_to_rad(yaw_deg), -deg_to_rad(3.0), deg_to_rad(3.0))
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, source_position: Vector3 = Vector3.INF) -> void:
 	if amount <= 0 or _is_dead:
 		return
 
 	health = maxi(health - amount, 0)
 	add_screen_shake(damage_shake_strength)
+	AudioManager.play_sfx("player_hurt", 0.91, 1.09, 0.0, 0.6)
+	damage_taken.emit(amount)
+	if source_position.is_finite():
+		damaged_from.emit(source_position)
 	health_changed.emit(health, max_health)
+	_sync_low_health_audio()
 
 	if health == 0:
 		_is_dead = true
@@ -211,8 +237,11 @@ func heal(amount: int) -> void:
 	if new_health == health:
 		return
 
+	var gained: int = new_health - health
 	health = new_health
+	healed.emit(gained)
 	health_changed.emit(health, max_health)
+	_sync_low_health_audio()
 
 
 func reset_player(spawn_position: Vector3, spawn_yaw: float = 0.0, capture_mouse: bool = true) -> void:
@@ -247,6 +276,7 @@ func reset_player(spawn_position: Vector3, spawn_yaw: float = 0.0, capture_mouse
 	_pitch = 0.0
 	if capture_mouse:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	_sync_low_health_audio()
 	health_changed.emit(health, max_health)
 
 
@@ -286,7 +316,7 @@ func _handle_landing() -> void:
 		var ratio: float = clampf((impact_speed - landing_dip_min_fall_speed) / denom, 0.0, 1.0)
 		var dip: float = landing_dip_amount * lerpf(0.35, 1.0, ratio)
 		_landing_dip_offset = maxf(_landing_dip_offset, dip)
-		AudioManager.play_sfx("footstep", 0.78, 0.9, -2.0)
+		AudioManager.play_sfx("land", 0.86, 1.04, lerpf(-4.0, 1.5, ratio), 0.5)
 	_last_air_vy = 0.0
 
 
@@ -344,15 +374,25 @@ func _update_footsteps(delta: float, is_sprinting: bool) -> void:
 
 	_footstep_timer -= delta
 	if _footstep_timer <= 0.0:
-		var volume_db: float = -8.5 if _is_crouching else -4.0
-		AudioManager.play_sfx("footstep", 0.9, 1.1, volume_db)
+		var volume_db: float = -4.5 if _is_crouching else (1.5 if is_sprinting else 0.0)
+		var pitch_min: float = 0.85 if _is_crouching else (0.94 if is_sprinting else 0.88)
+		var pitch_max: float = 0.98 if _is_crouching else (1.14 if is_sprinting else 1.1)
+		AudioManager.play_sfx("footstep", pitch_min, pitch_max, volume_db, 0.8)
 		if _is_crouching:
 			_footstep_timer = crouch_step_interval
 		else:
 			_footstep_timer = sprint_step_interval if is_sprinting else walk_step_interval
 
 
+func _sync_low_health_audio() -> void:
+	var is_low: bool = (not _is_dead) and health > 0 and health <= low_health_audio_threshold
+	var ratio: float = float(health) / float(maxi(max_health, 1))
+	AudioManager.set_low_health_state(is_low, ratio)
+
+
 func _update_screen_shake(delta: float) -> void:
+	if not screen_shake_enabled:
+		_shake_strength = 0.0
 	if _shake_strength <= 0.0:
 		if camera.h_offset != 0.0 or camera.v_offset != 0.0 or camera.rotation.z != 0.0:
 			camera.h_offset = 0.0

@@ -11,6 +11,12 @@ enum TerrainTheme {
 	JUNGLE_RUINS,
 }
 
+enum QualityPreset {
+	LOW,
+	MEDIUM,
+	HIGH,
+}
+
 @export_group("Wave Terrain Randomization")
 @export var randomize_terrain_each_wave: bool = true
 @export var animate_cover_shift: bool = true
@@ -31,11 +37,14 @@ enum TerrainTheme {
 
 var current_theme: TerrainTheme = TerrainTheme.INDUSTRIAL_OUTPOST
 var current_terrain_name: String = "Industrial Outpost"
+var current_quality: QualityPreset = QualityPreset.MEDIUM
 
 var _terrain_bag: Array[int] = []
 var _last_theme_id: int = -1
 var _beacon_lights: Array[OmniLight3D] = []
 var _beacon_base_energies: Array[float] = []
+var _accent_spots: Array[SpotLight3D] = []
+var _procedural_materials: Array[StandardMaterial3D] = []
 var _beacon_time: float = 0.0
 
 var _materials_by_role: Dictionary = {}
@@ -52,9 +61,11 @@ func _ready() -> void:
 
 	_cache_cover_rest_transforms()
 	_cache_material_roles()
+	_disable_unnecessary_shadow_casters()
 	if enable_procedural_surface_detail:
 		_apply_procedural_surface_detail()
 	_cache_landmark_lights()
+	apply_quality_preset(current_quality)
 	reset_terrain_bag()
 	call_deferred("_ensure_navmesh_baked")
 
@@ -107,9 +118,96 @@ func apply_terrain_theme(theme: TerrainTheme, player: Node3D = null, animate_shi
 	_ensure_player_clear_of_cover(player)
 	_apply_theme_palette_and_lighting(theme)
 	_rebuild_biome_decorations(theme)
+	apply_quality_preset(current_quality)
 	_rebake_navigation_now()
 
 	terrain_changed.emit(current_terrain_name)
+
+
+func apply_quality_preset(preset: QualityPreset) -> void:
+	current_quality = preset
+	var vp: Viewport = get_viewport()
+	var env: Environment = world_env.environment if world_env != null else null
+
+	match preset:
+		QualityPreset.LOW:
+			if vp != null:
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+				vp.positional_shadow_atlas_size = 0
+			RenderingServer.directional_shadow_atlas_set_size(1024, true)
+			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+			RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+			if sun_light != null:
+				sun_light.shadow_enabled = true
+				sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+				sun_light.directional_shadow_max_distance = 36.0
+				sun_light.shadow_blur = 0.7
+			if env != null:
+				env.glow_enabled = false
+				env.fog_enabled = false
+				env.adjustment_enabled = false
+			_set_accent_lights_enabled(false, false)
+			_set_procedural_normals_enabled(false)
+
+		QualityPreset.MEDIUM:
+			if vp != null:
+				vp.msaa_3d = Viewport.MSAA_2X
+				vp.positional_shadow_atlas_size = 0
+			RenderingServer.directional_shadow_atlas_set_size(1024, true)
+			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+			RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+			if sun_light != null:
+				sun_light.shadow_enabled = true
+				sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				sun_light.directional_shadow_max_distance = 48.0
+				sun_light.shadow_blur = 1.15
+			if env != null:
+				env.glow_enabled = true
+				env.glow_intensity = 0.48
+				env.glow_bloom = 0.08
+				env.fog_enabled = true
+				env.adjustment_enabled = true
+			_set_accent_lights_enabled(true, false)
+			_set_procedural_normals_enabled(enable_procedural_surface_detail)
+
+		QualityPreset.HIGH:
+			if vp != null:
+				vp.msaa_3d = Viewport.MSAA_2X
+				vp.positional_shadow_atlas_size = 1024
+			RenderingServer.directional_shadow_atlas_set_size(2048, true)
+			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+			RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+			if sun_light != null:
+				sun_light.shadow_enabled = true
+				sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				sun_light.directional_shadow_max_distance = 56.0
+				sun_light.shadow_blur = 1.5
+			if env != null:
+				env.glow_enabled = true
+				env.glow_intensity = 0.62
+				env.glow_bloom = 0.14
+				env.fog_enabled = true
+				env.adjustment_enabled = true
+			_set_accent_lights_enabled(true, true)
+			_set_procedural_normals_enabled(enable_procedural_surface_detail)
+
+
+func _set_accent_lights_enabled(lights_on: bool, spot_shadows_on: bool) -> void:
+	for omni: OmniLight3D in _beacon_lights:
+		if is_instance_valid(omni):
+			omni.visible = lights_on
+	for spot: SpotLight3D in _accent_spots:
+		if is_instance_valid(spot):
+			spot.visible = lights_on
+			spot.shadow_enabled = spot_shadows_on
+			if spot_shadows_on:
+				spot.shadow_blur = 1.6
+
+
+func _set_procedural_normals_enabled(enabled: bool) -> void:
+	for std: StandardMaterial3D in _procedural_materials:
+		if is_instance_valid(std):
+			std.normal_enabled = enabled
 
 
 func _ensure_navmesh_baked() -> void:
@@ -127,8 +225,24 @@ func _rebake_navigation_now() -> void:
 
 func _clear_bullet_marks() -> void:
 	for mark: Node in get_tree().get_nodes_in_group("bullet_marks"):
-		if is_instance_valid(mark):
+		if not is_instance_valid(mark):
+			continue
+		if mark.has_method("deactivate_pooled"):
+			mark.call("deactivate_pooled")
+		else:
 			mark.queue_free()
+
+
+func _disable_unnecessary_shadow_casters() -> void:
+	if ground_markings != null:
+		for node: Node in ground_markings.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if environment_details != null:
+		for node: Node in environment_details.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = node as MeshInstance3D
+			var mat: Material = mi.material_override
+			if mat is StandardMaterial3D and (mat as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _cache_cover_rest_transforms() -> void:
@@ -180,6 +294,7 @@ func _set_role_color(role: String, albedo: Color, roughness: float = -1.0) -> vo
 func _cache_landmark_lights() -> void:
 	_beacon_lights.clear()
 	_beacon_base_energies.clear()
+	_accent_spots.clear()
 	if environment_details == null:
 		return
 	for child: Node in environment_details.find_children("*", "OmniLight3D", true, false):
@@ -187,6 +302,9 @@ func _cache_landmark_lights() -> void:
 			var omni: OmniLight3D = child as OmniLight3D
 			_beacon_lights.append(omni)
 			_beacon_base_energies.append(omni.light_energy)
+	for child: Node in environment_details.find_children("*", "SpotLight3D", true, false):
+		if child is SpotLight3D:
+			_accent_spots.append(child as SpotLight3D)
 
 
 func _get_theme_display_name(theme: TerrainTheme) -> String:
@@ -496,6 +614,9 @@ func _set_landmark_lights(north_c: Color, east_c: Color, west_c: Color, south_c:
 	var e_light: OmniLight3D = get_node_or_null("EnvironmentDetails/Landmark_EastCryoSilos/EastCryoLight") as OmniLight3D
 	var w_light: OmniLight3D = get_node_or_null("EnvironmentDetails/Landmark_WestCargoGantry/WestCargoLight") as OmniLight3D
 	var s_light: OmniLight3D = get_node_or_null("EnvironmentDetails/Landmark_SouthBunker/SouthBunkerLight") as OmniLight3D
+	var platform_spot: SpotLight3D = get_node_or_null("EnvironmentDetails/AccentLights/PlatformKeySpot") as SpotLight3D
+	var west_spot: SpotLight3D = get_node_or_null("EnvironmentDetails/AccentLights/WestRampFloodSpot") as SpotLight3D
+	var east_spot: SpotLight3D = get_node_or_null("EnvironmentDetails/AccentLights/EastRampFloodSpot") as SpotLight3D
 	if n_light != null:
 		n_light.light_color = north_c
 	if e_light != null:
@@ -504,6 +625,12 @@ func _set_landmark_lights(north_c: Color, east_c: Color, west_c: Color, south_c:
 		w_light.light_color = west_c
 	if s_light != null:
 		s_light.light_color = south_c
+	if platform_spot != null:
+		platform_spot.light_color = north_c
+	if west_spot != null:
+		west_spot.light_color = west_c
+	if east_spot != null:
+		east_spot.light_color = east_c
 
 
 func _rebuild_biome_decorations(theme: TerrainTheme) -> void:
@@ -708,6 +835,7 @@ func _apply_procedural_surface_detail() -> void:
 	var rock_normal: NoiseTexture2D = _make_normal_noise(0.045, 5, 5.5, FastNoiseLite.TYPE_CELLULAR)
 	var metal_normal: NoiseTexture2D = _make_normal_noise(0.14, 3, 1.4, FastNoiseLite.TYPE_PERLIN)
 
+	_procedural_materials.clear()
 	var seen_mats: Dictionary = {}
 	var roots: Array[Node] = [level_geometry, environment_details]
 	for root: Node in roots:
@@ -726,6 +854,7 @@ func _apply_procedural_surface_detail() -> void:
 			if seen_mats.has(mat_id):
 				continue
 			seen_mats[mat_id] = true
+			_procedural_materials.append(std)
 
 			std.uv1_triplanar = true
 			std.uv1_world_triplanar = true

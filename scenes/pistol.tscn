@@ -120,46 +120,55 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, -0.22, -0.45)
 
 [node name="SlideMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_slide")
 mesh = SubResource("BoxMesh_slide")
 
 [node name="RearSightLeft" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.016, 0.046, 0.115)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_polymer")
 mesh = SubResource("BoxMesh_rear_sight")
 
 [node name="RearSightRight" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot/SlideGroup"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.016, 0.046, 0.115)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_polymer")
 mesh = SubResource("BoxMesh_rear_sight")
 
 [node name="BarrelMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.016, -0.095)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_barrel")
 mesh = SubResource("CylinderMesh_barrel")
 
 [node name="FrameMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.024, 0.005)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_polymer")
 mesh = SubResource("BoxMesh_frame")
 
 [node name="GripMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.095, 0.092)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_polymer")
 mesh = SubResource("BoxMesh_grip")
 
 [node name="MagazineMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0, -0.106, 0.095)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_magazine")
 mesh = SubResource("BoxMesh_magazine")
 
 [node name="TriggerGuardMesh" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.052, 0.025)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_polymer")
 mesh = SubResource("BoxMesh_guard")
 
 [node name="FrontSight" type="MeshInstance3D" parent="SwayPivot/GunModel/ModelSlot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, -0.118)
+cast_shadow = 0
 material_override = SubResource("StandardMaterial3D_sight")
 mesh = SubResource("BoxMesh_front_sight")
 

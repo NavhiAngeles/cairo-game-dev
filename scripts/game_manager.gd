@@ -8,9 +8,15 @@ enum GameState {
 	VICTORY,
 }
 
+enum GameMode {
+	NORMAL,
+	ENDLESS,
+}
+
 signal score_changed(new_score: int)
 signal wave_changed(new_wave: int)
 signal game_state_changed(new_state: GameState)
+signal game_mode_changed(new_mode: GameMode)
 
 const REQUIRED_INPUT_ACTIONS: PackedStringArray = [
 	"move_forward",
@@ -40,6 +46,13 @@ var wave: int = 0:
 		wave = clamped
 		wave_changed.emit(wave)
 
+var game_mode: GameMode = GameMode.NORMAL:
+	set(value):
+		if game_mode == value:
+			return
+		game_mode = value
+		game_mode_changed.emit(game_mode)
+
 var game_state: GameState = GameState.MENU:
 	set(value):
 		if game_state == value:
@@ -55,7 +68,8 @@ func _ready() -> void:
 	_validate_input_map()
 
 
-func start_game() -> void:
+func start_game(mode: GameMode = GameMode.NORMAL) -> void:
+	game_mode = mode
 	var score_was_zero: bool = (score == 0)
 	var wave_was_one: bool = (wave == 1)
 	score = 0
@@ -65,6 +79,10 @@ func start_game() -> void:
 	if wave_was_one:
 		wave_changed.emit(wave)
 	game_state = GameState.PLAYING
+
+
+func is_endless_mode() -> bool:
+	return game_mode == GameMode.ENDLESS
 
 
 func reset_to_menu() -> void:

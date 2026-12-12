@@ -1,18 +1,33 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/menus.gd" id="1_menus"]
+[ext_resource type="Theme" path="res://assets/ui/menu_theme.tres" id="2_menu_theme"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.09, 0.105, 0.14, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.32, 0.42, 0.56, 0.85)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="Gradient" id="Gradient_scrim"]
+offsets = PackedFloat32Array(0, 0.38, 0.72, 1)
+colors = PackedColorArray(0.025, 0.038, 0.058, 0.95, 0.032, 0.048, 0.072, 0.78, 0.035, 0.05, 0.075, 0.24, 0.03, 0.045, 0.07, 0.1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_scrim"]
+gradient = SubResource("Gradient_scrim")
+width = 512
+height = 64
+fill_to = Vector2(1, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_runner_card"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.13, 0.16, 0.86)
+border_width_left = 3
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18, 0.88, 1, 0.85)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="Menus" type="CanvasLayer"]
 process_mode = 3
@@ -26,15 +41,331 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_menu_theme")
 
 [node name="Backdrop" type="ColorRect" parent="Root"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.05, 0.08, 0.72)
+color = Color(0.03, 0.045, 0.068, 0.78)
+
+[node name="LandingScrim" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_scrim")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="MainMenuPanel" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopStatusStrip" type="HBoxContainer" parent="Root/MainMenuPanel"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 34.0
+offset_top = 20.0
+offset_right = -34.0
+offset_bottom = 44.0
+grow_horizontal = 2
+theme_override_constants/separation = 16
+
+[node name="SectorTag" type="Label" parent="Root/MainMenuPanel/TopStatusStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.22, 0.88, 1, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "●  SECTOR 09  //  LIVE ARENA FEED"
+
+[node name="TopBestLabel" type="Label" parent="Root/MainMenuPanel/TopStatusStrip"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.34, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "HIGH SCORE: 0"
+horizontal_alignment = 2
+
+[node name="LeftRail" type="VBoxContainer" parent="Root/MainMenuPanel"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_top = 62.0
+offset_right = 374.0
+offset_bottom = -24.0
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="BrandBlock" type="VBoxContainer" parent="Root/MainMenuPanel/LeftRail"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleTop" type="Label" parent="Root/MainMenuPanel/LeftRail/BrandBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 44
+text = "ARENA"
+
+[node name="TitleBottom" type="Label" parent="Root/MainMenuPanel/LeftRail/BrandBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.36, 0.18, 1)
+theme_override_font_sizes/font_size = 44
+text = "SURVIVOR"
+
+[node name="AccentRule" type="ColorRect" parent="Root/MainMenuPanel/LeftRail/BrandBlock"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+color = Color(0.18, 0.88, 1, 0.9)
+
+[node name="SubtitleLabel" type="Label" parent="Root/MainMenuPanel/LeftRail"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "15 WAVES  •  5 SHIFTING BIOMES  •  ONE PISTOL"
+
+[node name="TopSpacer" type="Control" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="ModeRow" type="HBoxContainer" parent="Root/MainMenuPanel/LeftRail"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NormalModeButton" type="Button" parent="Root/MainMenuPanel/LeftRail/ModeRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabActiveButton"
+theme_override_font_sizes/font_size = 13
+text = "NORMAL  •  15W"
+
+[node name="EndlessModeButton" type="Button" parent="Root/MainMenuPanel/LeftRail/ModeRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "ENDLESS  •  ∞"
+
+[node name="PlayButton" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 19
+text = "▶   DEPLOY: NORMAL (15W)"
+alignment = 0
+
+[node name="HowToPlayTab" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"TabActiveButton"
+text = "01  //  MISSION BRIEFING"
+alignment = 0
+
+[node name="ControlsTab" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "02  //  CONTROLS"
+alignment = 0
+
+[node name="RecordsTab" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "03  //  CAREER RECORDS"
+alignment = 0
+
+[node name="SettingsButton" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "04  //  SETTINGS"
+alignment = 0
+
+[node name="QuitButton" type="Button" parent="Root/MainMenuPanel/LeftRail"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "EXIT TO DESKTOP"
+alignment = 0
+
+[node name="BottomSpacer" type="Control" parent="Root/MainMenuPanel/LeftRail"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MiniCareerBar" type="PanelContainer" parent="Root/MainMenuPanel/LeftRail"]
+layout_mode = 2
+theme_type_variation = &"SubCard"
+
+[node name="MiniCareerLabel" type="Label" parent="Root/MainMenuPanel/LeftRail/MiniCareerBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.84, 0.94, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "NORMAL: 0/15  •  ENDLESS: W-0  •  WINS: 0"
+
+[node name="RightDrawerAnchor" type="Control" parent="Root/MainMenuPanel"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -356.0
+offset_right = -34.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="IntelDrawer" type="PanelContainer" parent="Root/MainMenuPanel/RightDrawerAnchor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DrawerHeaderRow" type="HBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox"]
+layout_mode = 2
+
+[node name="DrawerTitle" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/DrawerHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.22, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "// MISSION BRIEFING"
+
+[node name="DrawerSub" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/DrawerHeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.75, 0.86, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "SECTOR 09 DOSSIER"
+
+[node name="HowToPlayContent" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="HostileRow" type="HBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GruntCard" type="PanelContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"GruntCard"
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/GruntCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/GruntCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.54, 0.28, 1)
+theme_override_font_sizes/font_size = 14
+text = "GRUNT  •  +100 PTS"
+
+[node name="Desc" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/GruntCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.95, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "50 HP • Heavy Shock Hammer (10 dmg). Presses straight in—dodge its wind-up."
+autowrap_mode = 3
+
+[node name="RunnerCard" type="PanelContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_runner_card")
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/RunnerCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/RunnerCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "RUNNER  •  +150 PTS"
+
+[node name="Desc" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/HostileRow/RunnerCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.95, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "25 HP • Twin Energy Blades (5 dmg). Fast flanker that cuts off your movement."
+autowrap_mode = 3
+
+[node name="CombatRulesCard" type="PanelContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"SubCard"
+
+[node name="VBox" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/CombatRulesCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Line1" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/CombatRulesCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "▸  LOADOUT: 12-round Pistol (25 dmg) • 60 reserve • 1.2s reload."
+autowrap_mode = 3
+
+[node name="Line2" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/CombatRulesCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "▸  SHIFTING ARENA: Each wave swaps to a random biome & reshapes cover."
+autowrap_mode = 3
+
+[node name="Line3" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/HowToPlayContent/CombatRulesCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "▸  SURVIVE: 10s wave breaks refill reserve ammo to 60. Kills have a 20% chance to drop +25 HP Medkits. Clear Wave 15 to win (or push infinitely in Endless)."
+autowrap_mode = 3
+
+[node name="ControlsContent" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ControlsGrid" type="GridContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/ControlsContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="RebindHint" type="Label" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/ControlsContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.76, 0.88, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "Rebind any action anytime under 04 // SETTINGS → Key Rebinding."
+horizontal_alignment = 1
+
+[node name="RecordsContent" type="VBoxContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="RecordsGrid" type="GridContainer" parent="Root/MainMenuPanel/RightDrawerAnchor/IntelDrawer/VBox/RecordsContent"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="CenterContainer" type="CenterContainer" parent="Root"]
 layout_mode = 1
@@ -43,268 +374,375 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="MainMenuPanel" type="PanelContainer" parent="Root/CenterContainer"]
-custom_minimum_size = Vector2(400, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/MainMenuPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
-
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/MainMenuPanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/MainMenuPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 34
-text = "ARENA SURVIVOR"
-horizontal_alignment = 1
-
-[node name="SubtitleLabel" type="Label" parent="Root/CenterContainer/MainMenuPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.8, 0.88, 1)
-theme_override_font_sizes/font_size = 16
-text = "Survive all 5 waves"
-horizontal_alignment = 1
-
-[node name="PlayButton" type="Button" parent="Root/CenterContainer/MainMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Play"
-
-[node name="SettingsButton" type="Button" parent="Root/CenterContainer/MainMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Settings"
-
-[node name="QuitButton" type="Button" parent="Root/CenterContainer/MainMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Quit"
+mouse_filter = 2
 
 [node name="PauseMenuPanel" type="PanelContainer" parent="Root/CenterContainer"]
 visible = false
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/PauseMenuPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/PauseMenuPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/separation = 10
 
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/PauseMenuPanel/Margin"]
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/PauseMenuPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/PauseMenuPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "PAUSED"
+theme_override_colors/font_color = Color(0.22, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 30
+text = "// PAUSED"
 horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="ResumeButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/VBox"]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Resume"
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 18
+text = "▶   RESUME COMBAT"
 
-[node name="RestartButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="RestartButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Restart"
+text = "RESTART RUN"
 
-[node name="SettingsButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="SettingsButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Settings"
+text = "SETTINGS"
 
-[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/PauseMenuPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Main Menu"
+text = "RETURN TO LANDING"
 
 [node name="VictoryPanel" type="PanelContainer" parent="Root/CenterContainer"]
 visible = false
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/VictoryPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/VictoryPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/separation = 12
 
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/VictoryPanel/Margin"]
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/VictoryPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/VictoryPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.9, 0.45, 1)
+theme_override_colors/font_color = Color(0.32, 0.96, 0.56, 1)
 theme_override_font_sizes/font_size = 34
-text = "VICTORY!"
+text = "// SECTOR CLEARED"
 horizontal_alignment = 1
 
-[node name="ScoreLabel" type="Label" parent="Root/CenterContainer/VictoryPanel/Margin/VBox"]
+[node name="NewBestLabel" type="Label" parent="Root/CenterContainer/VictoryPanel/VBox"]
+visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "All 5 Waves Cleared!
-Final Score: 0"
+theme_override_colors/font_color = Color(1, 0.8, 0.24, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ NEW HIGH SCORE ★"
 horizontal_alignment = 1
 
-[node name="PlayAgainButton" type="Button" parent="Root/CenterContainer/VictoryPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="StatsGrid" type="GridContainer" parent="Root/CenterContainer/VictoryPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Play Again"
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
 
-[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/VictoryPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="BestPill" type="PanelContainer" parent="Root/CenterContainer/VictoryPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Main Menu"
+theme_type_variation = &"GoldPill"
+
+[node name="BestLabel" type="Label" parent="Root/CenterContainer/VictoryPanel/VBox/BestPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Saved High Score: 0"
+horizontal_alignment = 1
+
+[node name="PlayAgainButton" type="Button" parent="Root/CenterContainer/VictoryPanel/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 18
+text = "▶   DEPLOY AGAIN"
+
+[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/VictoryPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "RETURN TO LANDING"
 
 [node name="GameOverPanel" type="PanelContainer" parent="Root/CenterContainer"]
 visible = false
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/GameOverPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/GameOverPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/separation = 12
 
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/GameOverPanel/Margin"]
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/GameOverPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/GameOverPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.28, 0.24, 1)
+theme_override_colors/font_color = Color(0.98, 0.3, 0.22, 1)
 theme_override_font_sizes/font_size = 34
-text = "GAME OVER"
+text = "// OPERATIVE DOWN"
 horizontal_alignment = 1
 
-[node name="StatsLabel" type="Label" parent="Root/CenterContainer/GameOverPanel/Margin/VBox"]
+[node name="NewBestLabel" type="Label" parent="Root/CenterContainer/GameOverPanel/VBox"]
+visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Reached Wave 1  |  Score: 0"
+theme_override_colors/font_color = Color(1, 0.8, 0.24, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ NEW HIGH SCORE ★"
 horizontal_alignment = 1
 
-[node name="RetryButton" type="Button" parent="Root/CenterContainer/GameOverPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="StatsGrid" type="GridContainer" parent="Root/CenterContainer/GameOverPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Retry"
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
 
-[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/GameOverPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="BestPill" type="PanelContainer" parent="Root/CenterContainer/GameOverPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Main Menu"
+theme_type_variation = &"GoldPill"
+
+[node name="BestLabel" type="Label" parent="Root/CenterContainer/GameOverPanel/VBox/BestPill"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Saved High Score: 0"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="Root/CenterContainer/GameOverPanel/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 18
+text = "▶   RETRY DEPLOYMENT"
+
+[node name="MainMenuButton" type="Button" parent="Root/CenterContainer/GameOverPanel/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "RETURN TO LANDING"
 
 [node name="SettingsPanel" type="PanelContainer" parent="Root/CenterContainer"]
 visible = false
-custom_minimum_size = Vector2(440, 0)
+custom_minimum_size = Vector2(560, 520)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/SettingsPanel"]
+[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/SettingsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
+theme_override_constants/separation = 12
 
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/SettingsPanel/Margin"]
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 30
-text = "SETTINGS"
+theme_override_colors/font_color = Color(0.22, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "// SYSTEM SETTINGS"
 horizontal_alignment = 1
 
-[node name="SensitivityHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
+[node name="SettingsTabs" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="SensitivityLabel" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/SensitivityHeader"]
+[node name="GeneralTab" type="Button" parent="Root/CenterContainer/SettingsPanel/VBox/SettingsTabs"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
+theme_type_variation = &"TabActiveButton"
+text = "General & Audio"
+
+[node name="KeybindsTab" type="Button" parent="Root/CenterContainer/SettingsPanel/VBox/SettingsTabs"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Key Rebinding"
+
+[node name="GeneralScroll" type="ScrollContainer" parent="Root/CenterContainer/SettingsPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GeneralVBox" type="VBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="SensitivityHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/SensitivityHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Mouse Sensitivity"
 
-[node name="SensitivityValue" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/SensitivityHeader"]
+[node name="SensitivityValue" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/SensitivityHeader"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "0.0020"
 horizontal_alignment = 2
 
-[node name="SensitivitySlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
+[node name="SensitivitySlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
 layout_mode = 2
 min_value = 0.0005
 max_value = 0.006
 step = 0.0001
 value = 0.002
 
-[node name="VolumeHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
+[node name="FovHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
 layout_mode = 2
 
-[node name="VolumeLabel" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/VolumeHeader"]
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/FovHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
+text = "Field of View (FOV)"
+
+[node name="FovValue" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/FovHeader"]
+layout_mode = 2
+text = "75°"
+horizontal_alignment = 2
+
+[node name="FovSlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+min_value = 65.0
+max_value = 100.0
+step = 1.0
+value = 75.0
+
+[node name="VolumeHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/VolumeHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Master Volume"
 
-[node name="VolumeValue" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/VolumeHeader"]
+[node name="VolumeValue" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/VolumeHeader"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
 text = "100%"
 horizontal_alignment = 2
 
-[node name="VolumeSlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
+[node name="VolumeSlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
 layout_mode = 2
 max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="HeadBobRow" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
+[node name="SfxHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
 layout_mode = 2
 
-[node name="HeadBobLabel" type="Label" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/HeadBobRow"]
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/SfxHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Head Bob"
+text = "SFX Volume"
 
-[node name="HeadBobToggle" type="CheckButton" parent="Root/CenterContainer/SettingsPanel/Margin/VBox/HeadBobRow"]
+[node name="SfxValue" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/SfxHeader"]
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SfxSlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="MusicHeader" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/MusicHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Music Volume"
+
+[node name="MusicValue" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/MusicHeader"]
+layout_mode = 2
+text = "50%"
+horizontal_alignment = 2
+
+[node name="MusicSlider" type="HSlider" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+value = 0.5
+
+[node name="FullscreenRow" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/FullscreenRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Fullscreen"
+
+[node name="FullscreenToggle" type="CheckButton" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/FullscreenRow"]
+layout_mode = 2
+text = "Off"
+
+[node name="ScreenShakeRow" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/ScreenShakeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Screen Shake"
+
+[node name="ScreenShakeToggle" type="CheckButton" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/ScreenShakeRow"]
 layout_mode = 2
 button_pressed = true
 text = "On"
 
-[node name="BackButton" type="Button" parent="Root/CenterContainer/SettingsPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="HeadBobRow" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Back"
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/HeadBobRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Head Bob"
+
+[node name="HeadBobToggle" type="CheckButton" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/HeadBobRow"]
+layout_mode = 2
+button_pressed = true
+text = "On"
+
+[node name="QualityRow" type="HBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/QualityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Graphics Quality"
+
+[node name="QualityOption" type="OptionButton" parent="Root/CenterContainer/SettingsPanel/VBox/GeneralScroll/GeneralVBox/QualityRow"]
+custom_minimum_size = Vector2(140, 34)
+layout_mode = 2
+selected = 1
+item_count = 3
+popup/item_0/text = "Low"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "High"
+popup/item_2/id = 2
+
+[node name="KeybindsScroll" type="ScrollContainer" parent="Root/CenterContainer/SettingsPanel/VBox"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="KeybindsVBox" type="VBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/KeybindsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="KeybindPrompt" type="Label" parent="Root/CenterContainer/SettingsPanel/VBox/KeybindsScroll/KeybindsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Click an action to rebind. Press Esc to cancel."
+horizontal_alignment = 1
+
+[node name="KeybindRows" type="VBoxContainer" parent="Root/CenterContainer/SettingsPanel/VBox/KeybindsScroll/KeybindsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ResetKeysButton" type="Button" parent="Root/CenterContainer/SettingsPanel/VBox/KeybindsScroll/KeybindsVBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Reset Default Keys"
+
+[node name="BackButton" type="Button" parent="Root/CenterContainer/SettingsPanel/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "BACK"

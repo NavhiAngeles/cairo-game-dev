@@ -53,6 +53,10 @@ enum State {
 @export_range(0.0, 1.0, 0.01) var health_pack_drop_chance: float = 0.2
 @export var attack_vfx_scene: PackedScene
 
+@export_group("Audio Cues")
+@export var proximity_warn_distance: float = 8.5
+@export var proximity_warn_cooldown: float = 4.5
+
 @export_group("Custom GLB Models")
 @export var grunt_glb_scene: PackedScene
 @export var runner_glb_scene: PackedScene
@@ -69,7 +73,9 @@ enum State {
 var state: State = State.IDLE
 var max_health: int = 50
 var health: int = 50
+var is_pooled: bool = false
 
+var _is_pool_active: bool = true
 var _move_speed: float = 3.0
 var _attack_damage: int = 10
 var _attack_cooldown: float = 1.0
@@ -86,6 +92,8 @@ var _has_emitted_died: bool = false
 var _flank_sign: float = 1.0
 
 var _walk_phase: float = 0.0
+var _last_step_half_cycle: int = 0
+var _proximity_warn_cooldown_left: float = 0.0
 var _stuck_timer: float = 0.0
 var _last_stuck_check_pos: Vector3 = Vector3.ZERO
 var _stuck_strikes: int = 0
@@ -107,6 +115,11 @@ var _flash_tween: Tween = null
 var _attack_tween: Tween = null
 var _flinch_tween: Tween = null
 var _spawn_tween: Tween = null
+var _death_tween: Tween = null
+var _ring_tween: Tween = null
+var _spawn_ring: MeshInstance3D = null
+var _spawn_ring_mat: StandardMaterial3D = null
+var _pooled_slash_vfx: AttackSlashVfx = null
 var _custom_glb_instance: Node3D = null
 var _glb_anim_player: AnimationPlayer = null
 
@@ -120,18 +133,118 @@ var _glb_anim_player: AnimationPlayer = null
 @onready var attack_vfx_origin: Marker3D = $AttackVfxOrigin
 @onready var attack_light_3d: OmniLight3D = $AttackLight3D
 @onready var attack_audio_3d: AudioStreamPlayer3D = $AttackAudio3D
+@onready var warning_audio_3d: AudioStreamPlayer3D = get_node_or_null("WarningAudio3D") as AudioStreamPlayer3D
 
 
 func _ready() -> void:
 	los_ray.enabled = false
-	add_to_group("enemies")
 	_flank_sign = 1.0 if randf() < 0.5 else -1.0
 	_path_update_left = randf_range(0.0, path_update_interval)
+	_proximity_warn_cooldown_left = randf_range(0.6, 1.6)
 	_last_stuck_check_pos = global_position
 	_create_overlay_materials()
+	_create_reusable_spawn_ring()
+	_create_reusable_slash_vfx()
 	apply_enemy_type(enemy_type)
-	_find_player_target()
+	if is_pooled:
+		deactivate_to_pool()
+	else:
+		add_to_group("enemies")
+		_find_player_target()
+		_play_spawn_effect()
+
+
+func is_available_in_pool() -> bool:
+	return is_pooled and not _is_pool_active
+
+
+func activate_from_pool(new_type: EnemyType, target_node: Node3D, spawn_pos: Vector3) -> void:
+	_kill_all_tweens()
+	is_pooled = true
+	_is_pool_active = true
+	_has_emitted_died = false
+	_is_attacking_anim = false
+	state = State.IDLE
+	_target = target_node
+
+	velocity = Vector3.ZERO
+	_attack_cooldown_left = 0.0
+	_stagger_left = 0.0
+	_stagger_velocity = Vector3.ZERO
+	_walk_phase = 0.0
+	_last_step_half_cycle = 0
+	_stuck_timer = 0.0
+	_stuck_strikes = 0
+	_unstuck_left = 0.0
+	_flank_sign = 1.0 if randf() < 0.5 else -1.0
+	_path_update_left = randf_range(0.0, path_update_interval)
+	_proximity_warn_cooldown_left = randf_range(0.6, 1.6)
+
+	global_position = spawn_pos
+	rotation = Vector3.ZERO
+	_last_stuck_check_pos = spawn_pos
+
+	visual_root.position = Vector3.ZERO
+	visual_root.rotation = Vector3.ZERO
+	visual_root.scale = Vector3.ONE
+
+	collision_layer = 4
+	collision_mask = 7
+	collision_shape.disabled = false
+	collision_shape.set_deferred("disabled", false)
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if not is_in_group("enemies"):
+		add_to_group("enemies")
+
+	apply_enemy_type(new_type)
+	_clear_hit_flash_overlay()
+	_apply_windup_highlight(false)
+	if _arm_left != null:
+		_arm_left.rotation = Vector3.ZERO
+	if _arm_right != null:
+		_arm_right.rotation = Vector3.ZERO
+	if _leg_left != null:
+		_leg_left.rotation = Vector3.ZERO
+	if _leg_right != null:
+		_leg_right.rotation = Vector3.ZERO
+	if _upper_body != null:
+		_upper_body.position = _upper_body_rest_pos
+		_upper_body.rotation = _upper_body_rest_rot
+
 	_play_spawn_effect()
+
+
+func deactivate_to_pool() -> void:
+	_kill_all_tweens()
+	_is_pool_active = false
+	_is_attacking_anim = false
+	state = State.DEAD
+	if is_in_group("enemies"):
+		remove_from_group("enemies")
+
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	collision_mask = 0
+	collision_shape.set_deferred("disabled", true)
+	_clear_hit_flash_overlay()
+	_apply_windup_highlight(false)
+
+	if attack_light_3d != null:
+		attack_light_3d.light_energy = 0.0
+		attack_light_3d.visible = false
+	if attack_audio_3d != null:
+		attack_audio_3d.stop()
+	if warning_audio_3d != null:
+		warning_audio_3d.stop()
+	if _spawn_ring != null:
+		_spawn_ring.visible = false
+	if _pooled_slash_vfx != null:
+		_pooled_slash_vfx.deactivate_pooled()
+
+	visible = false
+	global_position = Vector3(0.0, -50.0, 0.0)
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func apply_enemy_type(new_type: EnemyType) -> void:
@@ -154,6 +267,7 @@ func apply_enemy_type(new_type: EnemyType) -> void:
 	if attack_light_3d != null:
 		attack_light_3d.light_color = Color(1.0, 0.55, 0.16, 1.0) if enemy_type == EnemyType.GRUNT else Color(0.22, 0.92, 1.0, 1.0)
 		attack_light_3d.light_energy = 0.0
+		attack_light_3d.visible = false
 	_sync_visual_for_type()
 
 
@@ -190,6 +304,8 @@ func _physics_process(delta: float) -> void:
 
 	if _attack_cooldown_left > 0.0:
 		_attack_cooldown_left = maxf(_attack_cooldown_left - delta, 0.0)
+	if _proximity_warn_cooldown_left > 0.0:
+		_proximity_warn_cooldown_left = maxf(_proximity_warn_cooldown_left - delta, 0.0)
 
 	if _target == null or not is_instance_valid(_target):
 		_find_player_target()
@@ -287,6 +403,7 @@ func _process_chase(delta: float) -> void:
 	if combined_vel.length_squared() > 0.04:
 		_face_direction(combined_vel.normalized(), delta)
 
+	_try_play_proximity_warning()
 	_update_stuck_recovery(delta)
 
 
@@ -362,6 +479,9 @@ func _start_attack_sequence() -> void:
 
 	_apply_windup_highlight(true)
 	_play_glb_anim(anim_attack, true)
+	_play_windup_warning_3d()
+	if attack_light_3d != null:
+		attack_light_3d.visible = true
 
 	_attack_tween = create_tween()
 	var windup_t: float = _windup_duration
@@ -426,7 +546,11 @@ func _start_attack_sequence() -> void:
 	if _arm_right != null:
 		_attack_tween.parallel().tween_property(_arm_right, "rotation:x", 0.0, recover_t)
 
-	_attack_tween.tween_callback(func() -> void: _is_attacking_anim = false)
+	_attack_tween.tween_callback(func() -> void:
+		_is_attacking_anim = false
+		if attack_light_3d != null:
+			attack_light_3d.visible = false
+	)
 
 
 func _on_attack_impact() -> void:
@@ -439,31 +563,23 @@ func _on_attack_impact() -> void:
 
 	if _has_living_target() and _is_in_melee_range() and _has_line_of_sight():
 		if _target.has_method("take_damage"):
-			_target.call("take_damage", _attack_damage)
+			_target.call("take_damage", _attack_damage, global_position)
 			if debug_print_events:
 				print("[%s] Landed attack for %d damage" % [name, _attack_damage])
 
 
 func _spawn_attack_vfx() -> void:
-	if attack_vfx_scene == null:
-		return
-	var parent_node: Node = get_parent()
-	if parent_node == null:
-		return
-
-	var instance: Node = attack_vfx_scene.instantiate()
-	if not (instance is AttackSlashVfx):
-		instance.queue_free()
+	if _pooled_slash_vfx == null or not is_instance_valid(_pooled_slash_vfx):
+		_create_reusable_slash_vfx()
+	if _pooled_slash_vfx == null:
 		return
 
-	parent_node.add_child(instance)
-	var vfx: AttackSlashVfx = instance as AttackSlashVfx
 	if attack_vfx_origin != null:
-		vfx.global_transform = attack_vfx_origin.global_transform
+		_pooled_slash_vfx.global_transform = attack_vfx_origin.global_transform
 	else:
-		vfx.global_position = global_position + Vector3(0.0, 1.15, 0.0)
-		vfx.global_rotation = global_rotation
-	vfx.play(enemy_type == EnemyType.GRUNT)
+		_pooled_slash_vfx.global_position = global_position + Vector3(0.0, 1.15, 0.0)
+		_pooled_slash_vfx.global_rotation = global_rotation
+	_pooled_slash_vfx.play(enemy_type == EnemyType.GRUNT)
 
 
 func _cancel_attack_animation() -> void:
@@ -473,17 +589,56 @@ func _cancel_attack_animation() -> void:
 	_apply_windup_highlight(false)
 	if attack_light_3d != null:
 		attack_light_3d.light_energy = 0.0
+		attack_light_3d.visible = false
 	visual_root.position = Vector3.ZERO
+
+
+func _resolve_enemy_sfx_name(base_name: String) -> String:
+	var variant: String = base_name + ("_grunt" if enemy_type == EnemyType.GRUNT else "_runner")
+	if AudioManager.has_custom_sfx(variant):
+		return variant
+	if AudioManager.has_custom_sfx(base_name):
+		return base_name
+	return variant
+
+
+func _try_play_proximity_warning() -> void:
+	if _proximity_warn_cooldown_left > 0.0 or _target == null or not is_instance_valid(_target):
+		return
+	var dist_sq: float = global_position.distance_squared_to(_target.global_position)
+	if dist_sq > proximity_warn_distance * proximity_warn_distance or dist_sq <= melee_range * melee_range:
+		return
+	_proximity_warn_cooldown_left = proximity_warn_cooldown + randf_range(-0.6, 1.2)
+	_play_warning_stream(_resolve_enemy_sfx_name("enemy_warn"), 0.9, 1.12, -1.0)
+
+
+func _play_windup_warning_3d() -> void:
+	_play_warning_stream(_resolve_enemy_sfx_name("enemy_windup"), 0.92, 1.1, 0.5)
+
+
+func _play_warning_stream(sfx_name: String, pitch_min: float, pitch_max: float, extra_db: float) -> void:
+	var stream: AudioStream = AudioManager.get_stream(sfx_name)
+	if stream == null:
+		return
+	if warning_audio_3d != null:
+		warning_audio_3d.stream = stream
+		warning_audio_3d.volume_db = extra_db
+		warning_audio_3d.pitch_scale = randf_range(pitch_min, pitch_max)
+		warning_audio_3d.play()
+	else:
+		AudioManager.play_sfx_3d(sfx_name, global_position + Vector3(0.0, 1.55, 0.0), null, pitch_min, pitch_max, extra_db, 8.5, 38.0, 1.65)
 
 
 func _play_attack_sound_3d() -> void:
 	if attack_audio_3d == null:
 		return
-	var stream: AudioStream = AudioManager.get_stream("enemy_attack")
+	var sfx_name: String = _resolve_enemy_sfx_name("enemy_attack")
+	var stream: AudioStream = AudioManager.get_stream(sfx_name)
 	if stream == null:
 		return
 	attack_audio_3d.stream = stream
-	attack_audio_3d.pitch_scale = randf_range(0.92, 1.08)
+	attack_audio_3d.volume_db = -0.5 if enemy_type == EnemyType.GRUNT else -1.0
+	attack_audio_3d.pitch_scale = randf_range(0.88, 1.12)
 	attack_audio_3d.play()
 
 
@@ -538,38 +693,46 @@ func _die() -> void:
 		_has_emitted_died = true
 		died.emit()
 
-	AudioManager.play_sfx_3d("enemy_death", global_position + Vector3(0.0, 1.0, 0.0), get_parent(), 0.92, 1.08)
+	var death_sfx: String = _resolve_enemy_sfx_name("enemy_death")
+	AudioManager.play_sfx_3d(death_sfx, global_position + Vector3(0.0, 1.0, 0.0), get_parent(), 0.88, 1.12, 0.0, 8.0, 38.0, 1.55)
 	_try_drop_health_pack()
 
 	if _play_glb_anim(anim_death, true):
-		var glb_death_tween: Tween = create_tween()
-		glb_death_tween.tween_interval(0.55)
-		glb_death_tween.tween_property(visual_root, "scale", Vector3(0.05, 0.05, 0.05), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		glb_death_tween.tween_callback(queue_free)
+		_death_tween = create_tween()
+		_death_tween.tween_interval(0.55)
+		_death_tween.tween_property(visual_root, "scale", Vector3(0.05, 0.05, 0.05), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_death_tween.tween_callback(_finish_death_cleanup)
 		return
 
-	# Topple backward onto the arena floor with a crisp bounce, then sink & despawn
-	var death_tween: Tween = create_tween()
+	# Topple backward onto the arena floor with a crisp bounce, then sink & despawn/recycle
+	_death_tween = create_tween()
 	var fall_yaw_twist: float = deg_to_rad(randf_range(-18.0, 18.0))
-	death_tween.tween_property(
+	_death_tween.tween_property(
 		visual_root,
 		"rotation",
 		Vector3(deg_to_rad(88.0), fall_yaw_twist, 0.0),
 		0.32
 	).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	death_tween.parallel().tween_property(
+	_death_tween.parallel().tween_property(
 		visual_root,
 		"position",
 		Vector3(0.0, 0.16, 0.35),
 		0.32
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if _arm_left != null:
-		death_tween.parallel().tween_property(_arm_left, "rotation:x", deg_to_rad(55.0), 0.25)
+		_death_tween.parallel().tween_property(_arm_left, "rotation:x", deg_to_rad(55.0), 0.25)
 	if _arm_right != null:
-		death_tween.parallel().tween_property(_arm_right, "rotation:x", deg_to_rad(45.0), 0.25)
-	death_tween.tween_interval(0.18)
-	death_tween.tween_property(visual_root, "scale", Vector3(0.05, 0.05, 0.05), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	death_tween.tween_callback(queue_free)
+		_death_tween.parallel().tween_property(_arm_right, "rotation:x", deg_to_rad(45.0), 0.25)
+	_death_tween.tween_interval(0.18)
+	_death_tween.tween_property(visual_root, "scale", Vector3(0.05, 0.05, 0.05), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_death_tween.tween_callback(_finish_death_cleanup)
+
+
+func _finish_death_cleanup() -> void:
+	if is_pooled:
+		deactivate_to_pool()
+	else:
+		queue_free()
 
 
 func _try_drop_health_pack() -> void:
@@ -581,14 +744,19 @@ func _try_drop_health_pack() -> void:
 		return
 
 	var pack_instance: Node = health_pack_scene.instantiate()
-	var parent_node: Node = get_parent()
+	var parent_node: Node = null
+	var current_scene: Node = get_tree().current_scene
+	if current_scene != null:
+		parent_node = current_scene.get_node_or_null("Entities")
+	if parent_node == null:
+		parent_node = get_parent()
 	if parent_node == null:
 		pack_instance.queue_free()
 		return
 
-	if pack_instance is Node3D:
-		(pack_instance as Node3D).position = position
 	parent_node.add_child(pack_instance)
+	if pack_instance is Node3D:
+		(pack_instance as Node3D).global_position = global_position
 
 	if debug_print_events:
 		print("[%s] Dropped HealthPack!" % name)
@@ -658,9 +826,21 @@ func _update_stuck_recovery(delta: float) -> void:
 
 func _update_locomotion_animation(delta: float) -> void:
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	var is_runner: bool = (enemy_type == EnemyType.RUNNER)
+	var is_moving_chase: bool = horiz_speed > 0.35 and state == State.CHASE
+
+	if is_moving_chase:
+		var freq: float = 3.4 if is_runner else 2.5
+		_walk_phase += delta * horiz_speed * freq
+		var half_cycle: int = int(floorf(_walk_phase / PI))
+		if half_cycle != _last_step_half_cycle and is_on_floor():
+			_last_step_half_cycle = half_cycle
+			var step_sfx: String = "enemy_step_runner" if is_runner else "enemy_step_grunt"
+			AudioManager.play_sfx_3d(step_sfx, global_position + Vector3(0.0, 0.15, 0.0), null, 0.86, 1.14, 0.0, 6.0, 22.0, 1.6)
+
 	if _glb_anim_player != null:
 		if not _is_attacking_anim and state != State.DEAD:
-			if horiz_speed > 0.35 and state == State.CHASE:
+			if is_moving_chase:
 				_play_glb_anim(anim_move, false)
 			else:
 				_play_glb_anim(anim_idle, false)
@@ -670,12 +850,8 @@ func _update_locomotion_animation(delta: float) -> void:
 		return
 
 	var blend_t: float = minf(12.0 * delta, 1.0)
-	var is_runner: bool = (enemy_type == EnemyType.RUNNER)
 
-	if horiz_speed > 0.35 and state == State.CHASE:
-		var freq: float = 3.4 if is_runner else 2.5
-		_walk_phase += delta * horiz_speed * freq
-
+	if is_moving_chase:
 		var leg_amp: float = deg_to_rad(46.0 if is_runner else 28.0)
 		var arm_amp: float = deg_to_rad(48.0 if is_runner else 22.0)
 		var bounce_amp: float = 0.065 if is_runner else 0.035
@@ -712,38 +888,71 @@ func _update_locomotion_animation(delta: float) -> void:
 func _play_spawn_effect() -> void:
 	_spawn_lock_left = spawn_duration * 0.75
 	visual_root.scale = Vector3(0.05, 0.05, 0.05)
+	var spawn_sfx: String = "enemy_spawn_grunt" if enemy_type == EnemyType.GRUNT else "enemy_spawn_runner"
+	AudioManager.play_sfx_3d(spawn_sfx, global_position + Vector3(0.0, 1.2, 0.0), null, 0.92, 1.08, 0.0, 9.0, 42.0, 1.6)
 
 	if _spawn_tween != null and _spawn_tween.is_valid():
 		_spawn_tween.kill()
 	_spawn_tween = create_tween()
 	_spawn_tween.tween_property(visual_root, "scale", Vector3.ONE, spawn_duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# Expanding low-poly glowing spawn ring on the floor
-	var ring_mesh_inst: MeshInstance3D = MeshInstance3D.new()
+	if _spawn_ring == null or _spawn_ring_mat == null:
+		_create_reusable_spawn_ring()
+
+	if _ring_tween != null and _ring_tween.is_valid():
+		_ring_tween.kill()
+	var ring_color: Color = Color(1.0, 0.35, 0.25, 0.85) if enemy_type == EnemyType.GRUNT else Color(0.25, 0.92, 1.0, 0.85)
+	_spawn_ring_mat.albedo_color = ring_color
+	_spawn_ring.position = Vector3(0.0, 0.05, 0.0)
+	_spawn_ring.scale = Vector3(0.25, 1.0, 0.25)
+	_spawn_ring.visible = true
+
+	_ring_tween = create_tween()
+	_ring_tween.tween_property(_spawn_ring, "scale", Vector3(2.2, 0.3, 2.2), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_ring_tween.parallel().tween_property(_spawn_ring_mat, "albedo_color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_ring_tween.tween_callback(func() -> void: _spawn_ring.visible = false)
+
+
+func _create_reusable_spawn_ring() -> void:
+	if _spawn_ring != null:
+		return
+	_spawn_ring = MeshInstance3D.new()
+	_spawn_ring.name = "SpawnRing"
 	var ring_mesh: CylinderMesh = CylinderMesh.new()
 	ring_mesh.top_radius = 0.65
 	ring_mesh.bottom_radius = 0.75
 	ring_mesh.height = 0.08
 	ring_mesh.radial_segments = 8
 	ring_mesh.rings = 1
-	ring_mesh_inst.mesh = ring_mesh
-	ring_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spawn_ring.mesh = ring_mesh
+	_spawn_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var ring_color: Color = Color(1.0, 0.35, 0.25, 0.85) if enemy_type == EnemyType.GRUNT else Color(0.25, 0.92, 1.0, 0.85)
-	var ring_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_mat.albedo_color = ring_color
-	ring_mesh_inst.material_override = ring_mat
+	_spawn_ring_mat = StandardMaterial3D.new()
+	_spawn_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_spawn_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_spawn_ring_mat.albedo_color = Color(1.0, 0.35, 0.25, 0.0)
+	_spawn_ring.material_override = _spawn_ring_mat
+	_spawn_ring.visible = false
+	add_child(_spawn_ring)
 
-	add_child(ring_mesh_inst)
-	ring_mesh_inst.position = Vector3(0.0, 0.05, 0.0)
-	ring_mesh_inst.scale = Vector3(0.25, 1.0, 0.25)
 
-	var ring_tween: Tween = create_tween()
-	ring_tween.tween_property(ring_mesh_inst, "scale", Vector3(2.2, 0.3, 2.2), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	ring_tween.parallel().tween_property(ring_mat, "albedo_color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	ring_tween.tween_callback(ring_mesh_inst.queue_free)
+func _create_reusable_slash_vfx() -> void:
+	if _pooled_slash_vfx != null or attack_vfx_scene == null:
+		return
+	var inst: Node = attack_vfx_scene.instantiate()
+	if not (inst is AttackSlashVfx):
+		inst.queue_free()
+		return
+	_pooled_slash_vfx = inst as AttackSlashVfx
+	_pooled_slash_vfx.is_pooled = true
+	_pooled_slash_vfx.top_level = true
+	add_child(_pooled_slash_vfx)
+
+
+func _kill_all_tweens() -> void:
+	for tw: Tween in [_flash_tween, _attack_tween, _flinch_tween, _spawn_tween, _death_tween, _ring_tween]:
+		if tw != null and tw.is_valid():
+			tw.kill()
 
 
 func _find_player_target() -> void:

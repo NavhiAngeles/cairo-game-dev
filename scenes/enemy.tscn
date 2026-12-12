@@ -280,6 +280,14 @@ omni_range = 4.5
 
 [node name="AttackAudio3D" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
-unit_size = 6.0
-max_distance = 35.0
+unit_size = 7.5
+max_distance = 36.0
+panning_strength = 1.5
+bus = &"SFX"
+
+[node name="WarningAudio3D" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+unit_size = 8.5
+max_distance = 38.0
+panning_strength = 1.65
 bus = &"SFX"

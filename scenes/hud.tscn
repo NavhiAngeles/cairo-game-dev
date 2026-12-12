@@ -1,37 +1,38 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://assets/ui/hud_theme.tres" id="2_hud_theme"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_break_banner"]
-bg_color = Color(0.08, 0.1, 0.14, 0.82)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.35, 0.72, 0.95, 0.85)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_warn_badge"]
+content_margin_left = 6.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+bg_color = Color(0.88, 0.16, 0.14, 0.94)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
-bg_color = Color(0.1, 0.11, 0.14, 0.82)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.85, 0.88, 0.92, 0.45)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reload_bg"]
+bg_color = Color(0.05, 0.07, 0.1, 0.88)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
-bg_color = Color(0.2, 0.78, 0.35, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reload_fill"]
+bg_color = Color(1, 0.78, 0.24, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner_bar_bg"]
+bg_color = Color(0.08, 0.11, 0.16, 0.95)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner_bar_fill"]
+bg_color = Color(0.2, 0.88, 1, 1)
 
 [node name="HUD" type="CanvasLayer"]
 layer = 1
@@ -45,6 +46,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("2_hud_theme")
 
 [node name="DamageFlash" type="ColorRect" parent="Root"]
 layout_mode = 1
@@ -56,6 +58,58 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.92, 0.1, 0.1, 1)
 
+[node name="LowHealthVignette" type="Control" parent="Root"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EdgeTop" type="ColorRect" parent="Root/LowHealthVignette"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 22.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.9, 0.08, 0.08, 0.62)
+
+[node name="EdgeBottom" type="ColorRect" parent="Root/LowHealthVignette"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.9, 0.08, 0.08, 0.62)
+
+[node name="EdgeLeft" type="ColorRect" parent="Root/LowHealthVignette"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 22.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.9, 0.08, 0.08, 0.62)
+
+[node name="EdgeRight" type="ColorRect" parent="Root/LowHealthVignette"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.9, 0.08, 0.08, 0.62)
+
 [node name="CrosshairCenter" type="Control" parent="Root"]
 layout_mode = 1
 anchors_preset = 8
@@ -66,6 +120,36 @@ anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="DamageDirPivot" type="Control" parent="Root/CrosshairCenter"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ArcMain" type="ColorRect" parent="Root/CrosshairCenter/DamageDirPivot"]
+layout_mode = 0
+offset_left = -24.0
+offset_top = -92.0
+offset_right = 24.0
+offset_bottom = -84.0
+mouse_filter = 2
+color = Color(1, 0.16, 0.14, 0.96)
+
+[node name="ArcTip" type="ColorRect" parent="Root/CrosshairCenter/DamageDirPivot"]
+layout_mode = 0
+offset_left = -9.0
+offset_top = -100.0
+offset_right = 9.0
+offset_bottom = -91.0
+mouse_filter = 2
+color = Color(1, 0.52, 0.28, 0.98)
 
 [node name="Crosshair" type="Control" parent="Root/CrosshairCenter"]
 layout_mode = 1
@@ -90,38 +174,38 @@ color = Color(1, 1, 1, 0.95)
 [node name="Top" type="ColorRect" parent="Root/CrosshairCenter/Crosshair"]
 layout_mode = 0
 offset_left = -1.0
-offset_top = -12.0
+offset_top = -13.0
 offset_right = 1.0
 offset_bottom = -5.0
 mouse_filter = 2
-color = Color(1, 1, 1, 0.9)
+color = Color(1, 1, 1, 0.92)
 
 [node name="Bottom" type="ColorRect" parent="Root/CrosshairCenter/Crosshair"]
 layout_mode = 0
 offset_left = -1.0
 offset_top = 5.0
 offset_right = 1.0
-offset_bottom = 12.0
+offset_bottom = 13.0
 mouse_filter = 2
-color = Color(1, 1, 1, 0.9)
+color = Color(1, 1, 1, 0.92)
 
 [node name="Left" type="ColorRect" parent="Root/CrosshairCenter/Crosshair"]
 layout_mode = 0
-offset_left = -12.0
+offset_left = -13.0
 offset_top = -1.0
 offset_right = -5.0
 offset_bottom = 1.0
 mouse_filter = 2
-color = Color(1, 1, 1, 0.9)
+color = Color(1, 1, 1, 0.92)
 
 [node name="Right" type="ColorRect" parent="Root/CrosshairCenter/Crosshair"]
 layout_mode = 0
 offset_left = 5.0
 offset_top = -1.0
-offset_right = 12.0
+offset_right = 13.0
 offset_bottom = 1.0
 mouse_filter = 2
-color = Color(1, 1, 1, 0.9)
+color = Color(1, 1, 1, 0.92)
 
 [node name="HitMarker" type="Control" parent="Root/CrosshairCenter"]
 layout_mode = 1
@@ -171,7 +255,103 @@ offset_bottom = 1.5
 mouse_filter = 2
 color = Color(1, 1, 1, 1)
 
-[node name="HUDMargin" type="MarginContainer" parent="Root"]
+[node name="SafeAreaFrame" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WaveCard" type="PanelContainer" parent="Root/SafeAreaFrame"]
+layout_mode = 1
+offset_right = 216.0
+offset_bottom = 48.0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SafeAreaFrame/WaveCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="AccentRail" type="ColorRect" parent="Root/SafeAreaFrame/WaveCard/Row"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.2, 0.88, 1, 1)
+
+[node name="Margin" type="MarginContainer" parent="Root/SafeAreaFrame/WaveCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
+
+[node name="Split" type="HBoxContainer" parent="Root/SafeAreaFrame/WaveCard/Row/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="WaveCol" type="VBoxContainer" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="WaveEyebrow" type="Label" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split/WaveCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.78, 0.94, 0.95)
+theme_override_font_sizes/font_size = 9
+text = "WAVE"
+
+[node name="WaveLabel" type="Label" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split/WaveCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "01/15"
+
+[node name="Divider" type="VSeparator" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MetaCol" type="VBoxContainer" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="EnemiesLabel" type="Label" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.32, 1)
+theme_override_font_sizes/font_size = 12
+text = "5 HOSTILES"
+
+[node name="TerrainLabel" type="Label" parent="Root/SafeAreaFrame/WaveCard/Row/Margin/Split/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 0.88)
+theme_override_font_sizes/font_size = 10
+text = "INDUSTRIAL OUTPOST"
+clip_text = true
+
+[node name="BannerAnchor" type="Control" parent="Root/SafeAreaFrame"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -230.0
+offset_right = 230.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="BreakBanner" type="PanelContainer" parent="Root/SafeAreaFrame/BannerAnchor"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -179,95 +359,368 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_type_variation = &"BannerPanel"
 
-[node name="TopLeftBox" type="VBoxContainer" parent="Root/HUDMargin"]
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="WaveLabel" type="Label" parent="Root/HUDMargin/TopLeftBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Wave 1 / 5"
-
-[node name="EnemiesLabel" type="Label" parent="Root/HUDMargin/TopLeftBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Enemies Left: 5"
-
-[node name="BreakBanner" type="PanelContainer" parent="Root/HUDMargin"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_break_banner")
-
-[node name="BreakMargin" type="MarginContainer" parent="Root/HUDMargin/BreakBanner"]
+[node name="FrameVBox" type="VBoxContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 8
+theme_override_constants/separation = 0
 
-[node name="BreakLabel" type="Label" parent="Root/HUDMargin/BreakBanner/BreakMargin"]
+[node name="BodyRow" type="HBoxContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Next wave in 10s  |  Reserve ammo refilled to 60"
-horizontal_alignment = 1
-
-[node name="ScoreLabel" type="Label" parent="Root/HUDMargin"]
-layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 0
-theme_override_font_sizes/font_size = 24
-text = "Score: 0"
-horizontal_alignment = 2
-
-[node name="HealthBox" type="VBoxContainer" parent="Root/HUDMargin"]
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 8
+size_flags_vertical = 3
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 0
 
-[node name="HealthLabel" type="Label" parent="Root/HUDMargin/HealthBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "HP: 100 / 100"
-
-[node name="HealthBar" type="ProgressBar" parent="Root/HUDMargin/HealthBox"]
-custom_minimum_size = Vector2(260, 24)
+[node name="LeftRail" type="ColorRect" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow"]
+custom_minimum_size = Vector2(4, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
-value = 100.0
-show_percentage = false
+color = Color(0.2, 0.88, 1, 1)
 
-[node name="AmmoBox" type="VBoxContainer" parent="Root/HUDMargin"]
+[node name="InnerMargin" type="MarginContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow"]
 layout_mode = 2
-size_flags_horizontal = 8
-size_flags_vertical = 8
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="ContentVBox" type="VBoxContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin"]
+layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="AmmoTitle" type="Label" parent="Root/HUDMargin/AmmoBox"]
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin/ContentVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.78, 0.84, 1)
-theme_override_font_sizes/font_size = 14
-text = "AMMO"
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BannerEyebrow" type="Label" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin/ContentVBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.24, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "// INTERMISSION  •  RESUPPLY COMPLETE"
+
+[node name="BannerBadge" type="PanelContainer" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin/ContentVBox/TopRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"StatusBadge"
+
+[node name="BadgeLabel" type="Label" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin/ContentVBox/TopRow/BannerBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 1, 0.88, 1)
+theme_override_font_sizes/font_size = 10
+text = "+60 RESERVE"
+
+[node name="BreakLabel" type="Label" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow/InnerMargin/ContentVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "NEXT WAVE IN 10s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightRail" type="ColorRect" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox/BodyRow"]
+custom_minimum_size = Vector2(4, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.2, 0.88, 1, 1)
+
+[node name="BannerProgressBar" type="ProgressBar" parent="Root/SafeAreaFrame/BannerAnchor/BreakBanner/FrameVBox"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_banner_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_banner_bar_fill")
+max_value = 1.0
+value = 1.0
+show_percentage = false
+
+[node name="ScoreAnchor" type="Control" parent="Root/SafeAreaFrame"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -126.0
+offset_bottom = 46.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="ScoreCard" type="PanelContainer" parent="Root/SafeAreaFrame/ScoreAnchor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Margin" type="MarginContainer" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 4
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard/Row/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="ScoreEyebrow" type="Label" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard/Row/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.34, 0.95)
+theme_override_font_sizes/font_size = 9
+text = "SCORE"
 horizontal_alignment = 2
 
-[node name="AmmoLabel" type="Label" parent="Root/HUDMargin/AmmoBox"]
+[node name="ScoreLabel" type="Label" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard/Row/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "12 / 60"
+theme_override_font_sizes/font_size = 20
+text = "0"
 horizontal_alignment = 2
+
+[node name="AccentRail" type="ColorRect" parent="Root/SafeAreaFrame/ScoreAnchor/ScoreCard/Row"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(1, 0.76, 0.28, 1)
+
+[node name="ScorePopupLayer" type="Control" parent="Root/SafeAreaFrame/ScoreAnchor"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 50.0
+offset_bottom = 110.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="HealthAnchor" type="Control" parent="Root/SafeAreaFrame"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -58.0
+offset_right = 216.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="HealthCard" type="PanelContainer" parent="Root/SafeAreaFrame/HealthAnchor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="HealthRail" type="ColorRect" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.2, 0.88, 0.48, 1)
+
+[node name="Margin" type="MarginContainer" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 7
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="CrossIcon" type="Control" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="HBar" type="ColorRect" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow/CrossIcon"]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 4.5
+offset_right = 11.0
+offset_bottom = 7.5
+mouse_filter = 2
+color = Color(0.2, 0.88, 0.48, 1)
+
+[node name="VBar" type="ColorRect" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow/CrossIcon"]
+layout_mode = 0
+offset_left = 4.5
+offset_top = 1.0
+offset_right = 7.5
+offset_bottom = 11.0
+mouse_filter = 2
+color = Color(0.2, 0.88, 0.48, 1)
+
+[node name="HealthEyebrow" type="Label" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.76, 0.88, 0.92)
+theme_override_font_sizes/font_size = 10
+text = "HP"
+
+[node name="LowHealthBadge" type="Label" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.96, 1)
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_warn_badge")
+text = "CRITICAL"
+
+[node name="Spacer" type="Control" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HealthLabel" type="Label" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "100"
+horizontal_alignment = 2
+
+[node name="HealthMaxLabel" type="Label" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.7, 0.8, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "/100"
+vertical_alignment = 2
+
+[node name="BarStack" type="Control" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HealthBar" type="ProgressBar" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/BarStack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="SegmentsOverlay" type="HBoxContainer" parent="Root/SafeAreaFrame/HealthAnchor/HealthCard/Row/Margin/VBox/BarStack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="AmmoAnchor" type="Control" parent="Root/SafeAreaFrame"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -168.0
+offset_top = -66.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="AmmoCard" type="PanelContainer" parent="Root/SafeAreaFrame/AmmoAnchor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Margin" type="MarginContainer" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AmmoTitle" type="Label" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.56, 0.78, 0.94, 0.95)
+theme_override_font_sizes/font_size = 10
+text = "AMMO"
+
+[node name="AmmoLabel" type="Label" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "12"
+horizontal_alignment = 2
+
+[node name="ReserveLabel" type="Label" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.82, 0.88)
+theme_override_font_sizes/font_size = 13
+text = "/60"
+vertical_alignment = 2
+
+[node name="AmmoPips" type="HBoxContainer" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="ReloadBar" type="ProgressBar" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_reload_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_reload_fill")
+max_value = 1.0
+show_percentage = false
+
+[node name="AmmoRail" type="ColorRect" parent="Root/SafeAreaFrame/AmmoAnchor/AmmoCard/Row"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.2, 0.88, 1, 1)

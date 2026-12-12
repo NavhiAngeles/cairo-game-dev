@@ -35,7 +35,9 @@ signal reload_finished
 @export var hit_particles_scene: PackedScene
 @export var bullet_tracer_scene: PackedScene
 @export var bullet_mark_scene: PackedScene
-@export var max_bullet_marks: int = 32
+@export var tracer_pool_size: int = 8
+@export var hit_particles_pool_size: int = 8
+@export var max_bullet_marks: int = 24
 @export var enemy_hit_spark_color: Color = Color(1.0, 0.35, 0.18, 1.0)
 @export var world_hit_spark_color: Color = Color(0.95, 0.85, 0.58, 1.0)
 
@@ -68,7 +70,13 @@ var _left_hand_rest_pos: Vector3 = Vector3.ZERO
 var _sway_mouse_target: Vector2 = Vector2.ZERO
 var _gun_tween: Tween = null
 var _slide_tween: Tween = null
-var _active_bullet_marks: Array[Node3D] = []
+var _vfx_pool_root: Node3D = null
+var _tracer_pool: Array[BulletTracer] = []
+var _particle_pool: Array[HitParticles] = []
+var _mark_pool: Array[BulletMark] = []
+var _tracer_cursor: int = 0
+var _particle_cursor: int = 0
+var _mark_cursor: int = 0
 
 @onready var hit_ray: RayCast3D = $HitRay
 @onready var sway_pivot: Node3D = $SwayPivot
@@ -105,6 +113,7 @@ func _ready() -> void:
 
 	muzzle_flash.visible = false
 	flash_light.light_energy = 0.0
+	call_deferred("_warm_vfx_pools")
 	_emit_ammo_changed()
 
 
@@ -178,7 +187,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("fire") and current_ammo == 0 and reserve_ammo == 0:
 		if _empty_click_cooldown_left == 0.0:
 			_empty_click_cooldown_left = 0.25
-			AudioManager.play_sfx("empty_click", 0.96, 1.04)
+			AudioManager.play_sfx("empty_click", 0.93, 1.07, 0.0, 0.5)
 			_play_dry_fire_twitch()
 			empty_fired.emit()
 		return
@@ -198,8 +207,9 @@ func start_reload() -> void:
 
 	_is_reloading = true
 	_reload_time_left = reload_time
+	if _use_single_custom_reload_sfx():
+		AudioManager.play_sfx("reload", 0.97, 1.03)
 	_play_cs_reload_animation()
-	AudioManager.play_sfx("reload")
 	reload_started.emit(reload_time)
 
 	if debug_print_events:
@@ -245,7 +255,7 @@ func reset_ammo() -> void:
 	muzzle_flash.visible = false
 	flash_light.light_energy = 0.0
 	_restore_viewmodel_parts(false)
-	_active_bullet_marks.clear()
+	clear_pooled_vfx()
 	current_ammo = magazine_size
 	reserve_ammo = starting_reserve
 	if was_reloading:
@@ -263,7 +273,10 @@ func _fire() -> void:
 	_emit_ammo_changed()
 	fired.emit()
 
-	AudioManager.play_sfx("shoot", 0.95, 1.05)
+	AudioManager.play_sfx("shoot", 0.93, 1.07, 0.0, 0.6)
+	if current_ammo <= 3:
+		var low_pitch: float = 1.0 + float(3 - current_ammo) * 0.05
+		AudioManager.play_sfx("shoot_low_ping", low_pitch - 0.02, low_pitch + 0.02)
 	_trigger_muzzle_flash()
 	_play_recoil()
 	_play_slide_blowback(current_ammo == 0)
@@ -287,13 +300,16 @@ func _fire() -> void:
 		if hit_damageable:
 			collider.call("take_damage", damage)
 			if _is_target_killed(collider):
+				AudioManager.play_sfx("kill_confirm", 0.97, 1.05, 0.0, 0.4)
 				kill_marker.emit()
 			else:
+				AudioManager.play_sfx("hit_confirm", 0.95, 1.07, 0.0, 0.5)
 				hit_marker.emit()
 			if debug_print_events:
 				var target_name: String = (collider as Node).name if collider is Node else str(collider)
 				print("[Pistol] Hit %s for %d damage" % [target_name, damage])
 		else:
+			AudioManager.play_sfx_3d("bullet_impact_world", hit_point, null, 0.88, 1.14, 0.0, 6.0, 32.0, 1.4)
 			_spawn_bullet_mark(hit_point, hit_normal)
 
 	_spawn_tracer(tracer_start, tracer_end)
@@ -309,84 +325,108 @@ func _is_target_killed(collider: Object) -> bool:
 	return false
 
 
-func _get_effects_parent() -> Node:
+func _get_vfx_pool_parent() -> Node3D:
+	if _vfx_pool_root != null and is_instance_valid(_vfx_pool_root):
+		return _vfx_pool_root
 	var current_scene: Node = get_tree().current_scene
 	if current_scene == null:
 		return null
-	var entities_node: Node = current_scene.get_node_or_null("Entities")
-	return entities_node if entities_node != null else current_scene
+	var existing: Node3D = current_scene.get_node_or_null("VfxPool") as Node3D
+	if existing != null:
+		_vfx_pool_root = existing
+		return _vfx_pool_root
+	_vfx_pool_root = Node3D.new()
+	_vfx_pool_root.name = "VfxPool"
+	current_scene.add_child(_vfx_pool_root)
+	return _vfx_pool_root
+
+
+func _warm_vfx_pools() -> void:
+	var parent_node: Node3D = _get_vfx_pool_parent()
+	if parent_node == null:
+		return
+
+	if _tracer_pool.is_empty() and bullet_tracer_scene != null:
+		for _i: int in range(maxi(tracer_pool_size, 1)):
+			var inst: Node = bullet_tracer_scene.instantiate()
+			if inst is BulletTracer:
+				var tracer: BulletTracer = inst as BulletTracer
+				tracer.is_pooled = true
+				parent_node.add_child(tracer)
+				_tracer_pool.append(tracer)
+			else:
+				inst.queue_free()
+
+	if _particle_pool.is_empty() and hit_particles_scene != null:
+		for _i: int in range(maxi(hit_particles_pool_size, 1)):
+			var inst: Node = hit_particles_scene.instantiate()
+			if inst is HitParticles:
+				var hp: HitParticles = inst as HitParticles
+				hp.is_pooled = true
+				parent_node.add_child(hp)
+				_particle_pool.append(hp)
+			else:
+				inst.queue_free()
+
+	if _mark_pool.is_empty() and bullet_mark_scene != null:
+		for _i: int in range(maxi(max_bullet_marks, 1)):
+			var inst: Node = bullet_mark_scene.instantiate()
+			if inst is BulletMark:
+				var mark: BulletMark = inst as BulletMark
+				mark.is_pooled = true
+				parent_node.add_child(mark)
+				_mark_pool.append(mark)
+			else:
+				inst.queue_free()
+
+
+func clear_pooled_vfx() -> void:
+	for tracer: BulletTracer in _tracer_pool:
+		if is_instance_valid(tracer):
+			tracer.deactivate_pooled()
+	for hp: HitParticles in _particle_pool:
+		if is_instance_valid(hp):
+			hp.deactivate_pooled()
+	for mark: BulletMark in _mark_pool:
+		if is_instance_valid(mark):
+			mark.deactivate_pooled()
 
 
 func _spawn_tracer(start_pos: Vector3, end_pos: Vector3) -> void:
-	if bullet_tracer_scene == null:
-		return
-	var parent_node: Node = _get_effects_parent()
-	if parent_node == null:
-		return
-
-	var instance: Node = bullet_tracer_scene.instantiate()
-	if not (instance is BulletTracer):
-		instance.queue_free()
+	if _tracer_pool.is_empty():
+		_warm_vfx_pools()
+	if _tracer_pool.is_empty():
 		return
 
-	parent_node.add_child(instance)
-	(instance as BulletTracer).setup(start_pos, end_pos)
+	var tracer: BulletTracer = _tracer_pool[_tracer_cursor]
+	_tracer_cursor = (_tracer_cursor + 1) % _tracer_pool.size()
+	if is_instance_valid(tracer):
+		tracer.setup(start_pos, end_pos)
 
 
 func _spawn_hit_particles(hit_point: Vector3, hit_normal: Vector3, hit_damageable: bool) -> void:
-	if hit_particles_scene == null:
+	if _particle_pool.is_empty():
+		_warm_vfx_pools()
+	if _particle_pool.is_empty():
 		return
 
-	var parent_node: Node = _get_effects_parent()
-	if parent_node == null:
-		return
-
-	var instance: Node = hit_particles_scene.instantiate()
-	if not (instance is Node3D):
-		instance.queue_free()
-		return
-
-	parent_node.add_child(instance)
-	var particles_node: Node3D = instance as Node3D
-	var safe_normal: Vector3 = hit_normal.normalized() if hit_normal.length_squared() > 0.001 else Vector3.UP
-	particles_node.global_position = hit_point + safe_normal * 0.02
-
-	var up_axis: Vector3 = Vector3.RIGHT if absf(safe_normal.dot(Vector3.UP)) > 0.99 else Vector3.UP
-	particles_node.look_at(particles_node.global_position + safe_normal, up_axis)
-
-	if particles_node is HitParticles:
+	var hp: HitParticles = _particle_pool[_particle_cursor]
+	_particle_cursor = (_particle_cursor + 1) % _particle_pool.size()
+	if is_instance_valid(hp):
 		var spark_color: Color = enemy_hit_spark_color if hit_damageable else world_hit_spark_color
-		(particles_node as HitParticles).set_spark_color(spark_color)
+		hp.play_pooled(hit_point, hit_normal, spark_color)
 
 
 func _spawn_bullet_mark(hit_point: Vector3, hit_normal: Vector3) -> void:
-	if bullet_mark_scene == null:
+	if _mark_pool.is_empty():
+		_warm_vfx_pools()
+	if _mark_pool.is_empty():
 		return
 
-	var parent_node: Node = _get_effects_parent()
-	if parent_node == null:
-		return
-
-	var live_marks: Array[Node3D] = []
-	for mark: Node3D in _active_bullet_marks:
-		if is_instance_valid(mark):
-			live_marks.append(mark)
-	_active_bullet_marks = live_marks
-
-	while _active_bullet_marks.size() >= max_bullet_marks:
-		var oldest: Node3D = _active_bullet_marks.pop_front()
-		if is_instance_valid(oldest):
-			oldest.queue_free()
-
-	var instance: Node = bullet_mark_scene.instantiate()
-	if not (instance is BulletMark):
-		instance.queue_free()
-		return
-
-	parent_node.add_child(instance)
-	var mark_node: BulletMark = instance as BulletMark
-	mark_node.align_to_surface(hit_point, hit_normal)
-	_active_bullet_marks.append(mark_node)
+	var mark: BulletMark = _mark_pool[_mark_cursor]
+	_mark_cursor = (_mark_cursor + 1) % _mark_pool.size()
+	if is_instance_valid(mark):
+		mark.align_to_surface(hit_point, hit_normal)
 
 
 func _finish_reload() -> void:
@@ -489,11 +529,35 @@ func _play_dry_fire_twitch() -> void:
 	_gun_tween.tween_property(gun_model, "rotation:x", _gun_rest_rot.x, 0.06)
 
 
+func _use_single_custom_reload_sfx() -> bool:
+	return (
+		AudioManager.has_custom_sfx("reload")
+		and not AudioManager.has_custom_sfx("reload_mag_out")
+		and not AudioManager.has_custom_sfx("reload_mag_in")
+		and not AudioManager.has_custom_sfx("reload_slide_rack")
+	)
+
+
+func _play_reload_step_sfx(sfx_name: String) -> void:
+	if _use_single_custom_reload_sfx():
+		return
+	AudioManager.play_sfx(sfx_name, 0.95, 1.05, 0.0, 0.4)
+
+
 func _play_cs_reload_animation() -> void:
 	_kill_animations()
 
 	if _custom_anim_player != null and _custom_anim_player.has_animation(custom_reload_anim):
 		_custom_anim_player.play(custom_reload_anim)
+		if not _use_single_custom_reload_sfx():
+			var s_custom: float = reload_time / 1.2
+			_gun_tween = create_tween()
+			_gun_tween.tween_interval(0.18 * s_custom)
+			_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_mag_out"))
+			_gun_tween.tween_interval(0.36 * s_custom)
+			_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_mag_in"))
+			_gun_tween.tween_interval(0.26 * s_custom)
+			_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_slide_rack"))
 		return
 
 	var s: float = reload_time / 1.2
@@ -518,6 +582,7 @@ func _play_cs_reload_animation() -> void:
 	_gun_tween.parallel().tween_property(gun_model, "rotation", tilt_rot, 0.18 * s).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	# Phase 2: Left hand pulls & ejects old magazine downward out of grip (0.22s)
+	_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_mag_out"))
 	if _magazine_mesh != null:
 		_gun_tween.tween_property(_magazine_mesh, "position", mag_out_pos, 0.22 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_gun_tween.parallel().tween_property(gun_model, "position", tilt_pos + Vector3(0.0, -0.012, 0.0), 0.12 * s)
@@ -534,6 +599,7 @@ func _play_cs_reload_animation() -> void:
 		_gun_tween.tween_interval(0.14 * s)
 
 	# Phase 4: Left hand slaps fresh magazine into grip with CS upward seat punch (0.26s)
+	_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_mag_in"))
 	if _magazine_mesh != null:
 		_gun_tween.tween_callback(func() -> void:
 			_magazine_mesh.position = mag_out_pos
@@ -553,6 +619,7 @@ func _play_cs_reload_animation() -> void:
 		_gun_tween.parallel().tween_property(gun_model, "rotation", rack_rot, 0.26 * s)
 
 	# Phase 5: Left hand grips & pulls slide back, then snaps forward (0.21s)
+	_gun_tween.tween_callback(_play_reload_step_sfx.bind("reload_slide_rack"))
 	if _slide_group != null:
 		_gun_tween.tween_property(_slide_group, "position", slide_rack_pos, 0.11 * s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_gun_tween.parallel().tween_property(gun_model, "position", rack_pos + Vector3(0.0, 0.0, 0.025), 0.11 * s)
